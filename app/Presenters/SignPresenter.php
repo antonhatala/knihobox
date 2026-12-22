@@ -40,12 +40,14 @@ final class SignPresenter extends BasePresenter
 			->setHtmlAttribute('autocomplete', 'current-password');
 		$form->addSubmit('send', 'Pokračovat');
 		$form->addProtection('Vypršel časový limit, zkus to znovu.');
-		$form->onSuccess[] = $this->signInFormSucceeded(...);
+		$form->onSuccess[] = function (Form $form): void {
+			$this->signInFormSucceeded($form);
+		};
 
 		return $form;
 	}
 
-	private function signInFormSucceeded(Form $form, \stdClass $values): void
+	private function signInFormSucceeded(Form $form): void
 	{
 		$wait = $this->loginThrottle->secondsUntilRetry();
 		if ($wait > 0) {
@@ -55,7 +57,7 @@ final class SignPresenter extends BasePresenter
 		}
 
 		try {
-			$password = $values->password;
+			$password = $form->getValues('array')['password'] ?? '';
 			$this->getUser()->login('', is_string($password) ? $password : '');
 			$this->loginThrottle->registerSuccess();
 			$this->redirect('Profile:choose');
