@@ -1,13 +1,6 @@
 /vendor/
 /node_modules/
 
-/temp/*
-!/temp/.gitignore
-/log/*
-!/log/.gitignore
-/var/*
-!/var/.gitignore
-
 /www/css/app.css
 
 /config/config.local.neon

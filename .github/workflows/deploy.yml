@@ -1,0 +1,42 @@
+name: CI & Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup PHP 8.6
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.6'
+          extensions: pdo_sqlite, sqlite3, intl, mbstring, curl, fileinfo, json, ctype, dom, xml, tokenizer
+          coverage: none
+      - name: Composer install
+        run: composer install --no-interaction --prefer-dist
+      - name: Composer audit
+        run: composer audit --locked
+      - name: Test (PHPStan + Tester)
+        run: composer test
+      - name: Setup Node 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: npm ci + audit
+        run: npm ci && npm audit --audit-level=high
+      - name: Shellcheck
+        run: |
+          shopt -s nullglob
+          scripts=(docker/*.sh)
+          if [ ${#scripts[@]} -gt 0 ]; then shellcheck "${scripts[@]}"; fi

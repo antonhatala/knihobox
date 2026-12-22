@@ -1,0 +1,4 @@
+http:
+	headers:
+		Content-Security-Policy: null
+	cookieSecure: false

@@ -1,0 +1,41 @@
+services:
+  php:
+    build:
+      context: .
+      target: development
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_PASSWORD_HASH: ${APP_PASSWORD_HASH:-$$2y$$12$$lds3iDr/0epJzTLqsXaAwuv.VhdDv.dEz61TYXyDxAzu1fKZ4DBeq}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      BACKUP_STORAGE_ENDPOINT: ${BACKUP_STORAGE_ENDPOINT:-}
+      BACKUP_STORAGE_ZONE: ${BACKUP_STORAGE_ZONE:-}
+      BACKUP_STORAGE_PASSWORD: ${BACKUP_STORAGE_PASSWORD:-}
+
+  nginx:
+    image: nginx:alpine
+    depends_on:
+      - php
+    ports:
+      - "8085:80"
+    volumes:
+      - .:/var/www/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  composer:
+    build:
+      context: .
+      target: development
+    entrypoint: ["composer"]
+    profiles: ["tools"]
+    volumes:
+      - .:/var/www/html
+
+  node:
+    image: node:26-alpine
+    profiles: ["tools"]
+    working_dir: /app
+    volumes:
+      - .:/app

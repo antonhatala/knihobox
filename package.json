@@ -1,0 +1,13 @@
+{
+	"name": "knihobox-frontend",
+	"private": true,
+	"description": "Tailwind v4 build pipeline for Knihobox (src/css/app.css -> www/css/app.css)",
+	"scripts": {
+		"css": "tailwindcss -i ./src/css/app.css -o ./www/css/app.css --minify",
+		"css:watch": "tailwindcss -i ./src/css/app.css -o ./www/css/app.css --watch"
+	},
+	"devDependencies": {
+		"@tailwindcss/cli": "^4.3.5",
+		"tailwindcss": "^4.3.5"
+	}
+}
