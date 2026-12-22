@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 use App\Bootstrap;
 use App\Enrichment\Worker;
+use App\Wish\ReservationService;
 
 require __DIR__ . '/../vendor/autoload.php';
 
 $arguments = $_SERVER['argv'] ?? [];
 $once = is_array($arguments) && in_array('--once', $arguments, true);
-$worker = Bootstrap::boot()->createContainer()->getByType(Worker::class);
+$container = Bootstrap::boot()->createContainer();
+$container->getByType(ReservationService::class)->purgeExpired();
+$worker = $container->getByType(Worker::class);
 $started = time();
 
 do {

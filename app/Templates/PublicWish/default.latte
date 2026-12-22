@@ -2,23 +2,42 @@
 {block title}{$owner->label()} si přeje{/block}
 {block content}
 <main class="page public-page">
-	<header class="flex items-center gap-2 text-[0.8125rem] font-semibold text-muted">
+	<header class="flex items-center gap-2 text-sm font-semibold text-muted">
 		<img src="/icons/icon.svg" alt="" class="h-6 w-6 rounded-md shadow-[0_0_0_1px_rgba(0,0,0,0.08)]">Knihobox
 	</header>
 	<h1 class="mt-5 font-serif text-[2rem] font-bold leading-tight">{$owner->label()} si přeje</h1>
-	<p class="mt-1 text-[0.8125rem] text-muted">{count($wishes)|books}</p>
+	<p class="mt-1 text-sm text-muted">{count($wishes)|books}</p>
 	<ul class="mt-6 flex flex-col gap-5">
-		<li n:foreach="$wishes as $book" class="public-wish-row">
+		{foreach $wishes as $book}
+		{var $state = $states[$book->id]}
+		<li id="kniha-{$book->id}" n:class="public-wish-row, $state === App\Wish\ReservationState::Taken ? public-wish-row-taken">
 			{var $category = $book->categoryId !== null ? ($categories[$book->categoryId] ?? null) : null}
+			<div class="public-wish-book">
 			{include cover, book: $book, category: $category, candidateUrl: $book->coverCandidateId !== null ? ($coverUrls[$book->coverCandidateId] ?? null) : null, size: 'sm', photoUrlOverride: $photoUrls[$book->id] ?? null}
-			<div class="min-w-0 pt-1">
+			<div class="min-w-0 flex-1 pt-1">
 				<p class="font-serif text-[1.0625rem] font-bold leading-snug">{$book->title}</p>
 				<p n:if="$book->author !== null" class="mt-0.5 text-[0.8125rem] text-muted">{$book->author}</p>
 				<p n:if="$category !== null" class="mt-1.5 flex items-center gap-1.5 text-xs font-medium">
 					<span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {$category->color|cssColor|noescape}"></span>{$category->name}
 				</p>
 			</div>
+			</div>
+			<div class="public-wish-action">
+				{if $state === App\Wish\ReservationState::Free}
+					<form method="post" action="{link reserve, token: $token, id: $book->id}">
+						<button type="submit" class="reserve-button" aria-label="Koupím {$book->title}">Koupím</button>
+					</form>
+				{elseif $state === App\Wish\ReservationState::Mine}
+					<span class="reserve-mine">{include icon, name: check, class: 'h-3.5 w-3.5'}Kupuješ ty</span>
+					<form method="post" action="{link cancel, token: $token, id: $book->id}">
+						<button type="submit" class="text-xs font-medium text-muted" aria-label="Zrušit {$book->title}">Zrušit</button>
+					</form>
+				{else}
+					<span class="text-xs font-medium text-muted">Už ji někdo kupuje</span>
+				{/if}
+			</div>
 		</li>
+		{/foreach}
 	</ul>
 </main>
 {/block}

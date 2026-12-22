@@ -10,12 +10,17 @@ use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
 use App\Cover\PhotoStorage;
 use App\Profile\Profile;
+use App\Wish\ReservationRateLimit;
+use App\Wish\ReservationService;
 use App\Wish\WishShareRepository;
+use Nette\Application\Attributes\Requires;
 use Nette\Application\Responses\FileResponse;
 use Nette\Application\UI\Presenter;
 
 final class PublicWishPresenter extends Presenter
 {
+	private const string VisitorCookie = 'kb_visitor';
+
 	private Profile $owner;
 
 	private string $token;
@@ -26,6 +31,8 @@ final class PublicWishPresenter extends Presenter
 		private readonly CategoryRepository $categories,
 		private readonly CoverCandidateRepository $covers,
 		private readonly PhotoStorage $photos,
+		private readonly ReservationService $reservations,
+		private readonly ReservationRateLimit $rateLimit,
 	) {
 		parent::__construct();
 	}
@@ -71,12 +78,37 @@ final class PublicWishPresenter extends Presenter
 		}
 
 		$this->getHttpResponse()->setHeader('Cache-Control', 'no-store');
+		$this->template->token = $this->token;
+		$this->template->states = $this->reservations->states(array_map(static fn($book): int => $book->id, $wishes), $this->visitorToken());
 		$this->template->owner = $this->owner;
 		$this->template->wishes = $wishes;
 		$this->template->categories = $categories;
 		$this->template->coverUrls = $this->covers->urlsByIds($candidateIds);
 		$this->template->photoUrls = $photoUrls;
 		$this->template->noindex = true;
+	}
+
+	#[Requires(methods: 'POST', sameOrigin: true)]
+	public function actionReserve(int $id): void
+	{
+		$this->requireWish($id);
+		if ($this->rateLimit->allow($this->clientIp())) {
+			$this->reservations->reserve($id, $this->visitorToken() ?? $this->issueVisitorToken());
+		}
+
+		$this->backToList($id);
+	}
+
+	#[Requires(methods: 'POST', sameOrigin: true)]
+	public function actionCancel(int $id): void
+	{
+		$this->requireWish($id);
+		$visitor = $this->visitorToken();
+		if ($visitor !== null && $this->rateLimit->allow($this->clientIp())) {
+			$this->reservations->cancel($id, $visitor);
+		}
+
+		$this->backToList($id);
 	}
 
 	public function actionPhoto(int $id): void
@@ -98,5 +130,40 @@ final class PublicWishPresenter extends Presenter
 
 		$this->getHttpResponse()->setHeader('Cache-Control', 'private, max-age=86400');
 		$this->sendResponse(new FileResponse($absolute, basename($absolute), $this->photos->contentType($book->photoPath), false));
+	}
+
+	private function requireWish(int $id): void
+	{
+		$book = $this->books->find($id, $this->owner);
+		if ($book === null || $book->list !== BookList::Wish) {
+			$this->error();
+		}
+	}
+
+	private function backToList(int $id): never
+	{
+		$this->redirectUrl($this->link('default', ['token' => $this->token]) . '#kniha-' . $id);
+	}
+
+	private function visitorToken(): ?string
+	{
+		$value = $this->getHttpRequest()->getCookie(self::VisitorCookie);
+
+		return is_string($value) && preg_match('/^[0-9a-f]{32}$/D', $value) === 1 ? $value : null;
+	}
+
+	private function issueVisitorToken(): string
+	{
+		$token = bin2hex(random_bytes(16));
+		$this->getHttpResponse()->setCookie(self::VisitorCookie, $token, '1 year', '/', null, null, true, 'Lax');
+
+		return $token;
+	}
+
+	private function clientIp(): string
+	{
+		$request = $this->getHttpRequest();
+
+		return ReservationRateLimit::clientIp($request->getHeader('X-Forwarded-For'), $request->getRemoteAddress());
 	}
 }

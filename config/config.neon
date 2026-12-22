@@ -64,6 +64,8 @@ services:
 	- App\Book\TimelineBuilder
 	- App\Stats\StatsCalculator
 	- App\Wish\WishShareRepository
+	- App\Wish\ReservationService
+	- App\Wish\ReservationRateLimit
 	- App\Book\BookCreator
 	- App\Book\BookEditor
 	- App\Cover\PhotoStorage(%rootDir%/var/photos)
