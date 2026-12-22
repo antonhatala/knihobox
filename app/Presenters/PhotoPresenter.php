@@ -6,7 +6,6 @@ namespace App\Presenters;
 
 use App\Book\BookRepository;
 use App\Cover\PhotoStorage;
-use Nette\Application\Responses\FileResponse;
 
 final class PhotoPresenter extends SecuredPresenter
 {
@@ -29,7 +28,6 @@ final class PhotoPresenter extends SecuredPresenter
 			$this->error();
 		}
 
-		$this->getHttpResponse()->setHeader('Cache-Control', 'private, max-age=31536000, immutable');
-		$this->sendResponse(new FileResponse($absolute, basename($absolute), $this->photos->contentType($photoPath), false));
+		$this->sendImage($absolute, $this->photos->contentType($photoPath), 'private, max-age=31536000, immutable');
 	}
 }

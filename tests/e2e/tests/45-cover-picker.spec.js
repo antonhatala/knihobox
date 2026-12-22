@@ -61,3 +61,15 @@ test('nedostupná obálka na ose', async ({ page }) => {
 	await expect(row.locator('.cover-generated')).toBeVisible();
 	await expect(row.locator('img.cover')).toBeHidden();
 });
+
+test('obálka se drží v cache prohlížeče', async ({ page }) => {
+	const response = await page.request.get('/cover/show/301?v=e2e00000');
+	expect(response.status()).toBe(200);
+	const headers = response.headers();
+	expect(headers['cache-control']).toBe('private, max-age=31536000, immutable');
+	expect(headers['pragma']).toBeUndefined();
+	expect(headers['expires']).toBeUndefined();
+	expect(headers['etag']).toBeTruthy();
+	const again = await page.request.get('/cover/show/301?v=e2e00000', { headers: { 'If-None-Match': headers['etag'] } });
+	expect(again.status()).toBe(304);
+});

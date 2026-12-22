@@ -15,7 +15,6 @@ use App\Wish\ReservationRateLimit;
 use App\Wish\ReservationService;
 use App\Wish\WishShareRepository;
 use Nette\Application\Attributes\Requires;
-use Nette\Application\Responses\FileResponse;
 
 final class PublicWishPresenter extends BasePresenter
 {
@@ -129,8 +128,7 @@ final class PublicWishPresenter extends BasePresenter
 			$this->error();
 		}
 
-		$this->getHttpResponse()->setHeader('Cache-Control', 'private, max-age=86400');
-		$this->sendResponse(new FileResponse($absolute, basename($absolute), $this->photos->contentType($book->photoPath), false));
+		$this->sendImage($absolute, $this->photos->contentType($book->photoPath), 'private, max-age=86400');
 	}
 
 	public function actionCover(int $id): void
@@ -141,8 +139,7 @@ final class PublicWishPresenter extends BasePresenter
 			$this->error();
 		}
 
-		$this->getHttpResponse()->setHeader('Cache-Control', 'private, max-age=86400');
-		$this->sendResponse(new FileResponse($this->files->absolutePath($candidate->filePath), basename($candidate->filePath), $this->files->contentType($candidate->filePath), false));
+		$this->sendImage($this->files->absolutePath($candidate->filePath), $this->files->contentType($candidate->filePath), 'private, max-age=86400');
 	}
 
 	private function requireWish(int $id): void

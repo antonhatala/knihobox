@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Presenters;
 
 use App\Cover\CoverCandidateRepository;
+use Nette\Application\Responses\FileResponse;
 use Nette\Application\UI\Presenter;
 
 abstract class BasePresenter extends Presenter
@@ -38,5 +39,16 @@ abstract class BasePresenter extends Presenter
 		return [
 			__DIR__ . '/../Templates/@layout.latte',
 		];
+	}
+
+	protected function sendImage(string $absolutePath, string $contentType, string $cacheControl): never
+	{
+		$response = $this->getHttpResponse();
+		$response->deleteHeader('Pragma');
+		$response->deleteHeader('Expires');
+		$response->setHeader('Cache-Control', $cacheControl);
+		$modified = (int) filemtime($absolutePath);
+		$this->lastModified($modified, sprintf('%s-%x-%x', basename($absolutePath), $modified, (int) filesize($absolutePath)));
+		$this->sendResponse(new FileResponse($absolutePath, basename($absolutePath), $contentType, false));
 	}
 }
