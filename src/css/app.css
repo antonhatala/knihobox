@@ -241,6 +241,114 @@
 		@apply line-clamp-2 font-serif text-[1.0625rem] leading-tight font-semibold;
 	}
 
+	.btn-round {
+		@apply inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink;
+	}
+
+	.note {
+		@apply rounded-xl bg-tint px-3.5 py-3 text-[0.8125rem] text-accent;
+	}
+
+	.segment {
+		@apply flex rounded-xl bg-surface p-1;
+	}
+
+	.segment-option {
+		@apply relative flex-1 cursor-pointer text-center;
+	}
+
+	.segment-option input {
+		@apply sr-only;
+	}
+
+	.segment-option span {
+		@apply block rounded-[9px] px-2 py-1.5 text-sm font-medium text-muted;
+	}
+
+	.segment-option:has(input:checked) span {
+		@apply bg-white font-semibold text-ink shadow-[0_1px_3px_rgba(0,0,0,0.1)];
+	}
+
+	.segment-option:has(input:focus-visible) span {
+		outline: 2px solid var(--color-accent);
+	}
+
+	.date-field {
+		@apply relative flex h-12 items-center gap-3 rounded-xl border border-line bg-white px-4 text-base;
+	}
+
+	.date-native {
+		@apply absolute inset-0 h-full w-full cursor-pointer opacity-0;
+	}
+
+	.date-picker:has(input[value="day"]:checked) .date-field:not([data-precision="day"]),
+	.date-picker:has(input[value="month"]:checked) .date-field:not([data-precision="month"]),
+	.date-picker:has(input[value="year"]:checked) .date-field:not([data-precision="year"]) {
+		display: none;
+	}
+
+	.toggle-row {
+		@apply flex h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-white px-4 text-base;
+	}
+
+	.toggle {
+		@apply relative h-[26px] w-[44px] shrink-0 cursor-pointer appearance-none rounded-full bg-[#E4E2DE] transition-colors;
+	}
+
+	.toggle::after {
+		content: "";
+		@apply absolute top-[3px] left-[3px] h-5 w-5 rounded-full bg-white shadow transition-transform;
+	}
+
+	.toggle:checked {
+		@apply bg-accent;
+	}
+
+	.toggle:checked::after {
+		transform: translateX(18px);
+	}
+
+	.form-footer {
+		@apply fixed inset-x-0 bottom-0 mx-auto max-w-md bg-gradient-to-t from-white from-70% px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)];
+	}
+
+	.sheet {
+		@apply fixed inset-x-0 top-auto bottom-0 m-0 mx-auto w-full max-w-md max-h-none rounded-t-[28px] bg-white px-5 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] text-ink shadow-[0_-8px_32px_rgba(0,0,0,0.12)];
+	}
+
+	.sheet::backdrop {
+		background: rgba(0, 0, 0, 0.35);
+	}
+
+	.sheet-handle {
+		@apply mx-auto mb-3 h-1 w-9 rounded-full bg-line;
+	}
+
+	.sheet-option {
+		@apply flex h-16 w-full cursor-pointer items-center gap-3.5 rounded-2xl bg-surface px-3.5 text-[0.9375rem] font-semibold text-ink;
+	}
+
+	.sheet-option-primary {
+		@apply bg-accent text-white;
+	}
+
+	.sheet-option-icon {
+		@apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-accent;
+	}
+
+	.sheet-option:not(.sheet-option-primary) .sheet-option-icon {
+		@apply bg-tint;
+	}
+
+	.sheet-option:has(input:focus-visible) {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.sheet-close {
+		@apply inline-flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white;
+	}
+
 	.profile-menu {
 		@apply fixed right-[max(1rem,calc(50vw-164px))] bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] left-auto top-auto w-56 overflow-hidden rounded-2xl bg-white p-1 shadow-[0_12px_32px_rgba(0,0,0,0.18)];
 	}

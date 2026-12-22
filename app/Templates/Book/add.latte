@@ -1,0 +1,56 @@
+{block content}
+{var $isRead = $list === App\Book\BookList::Read}
+<a n:href="$isRead ? 'Timeline:default' : 'Wish:default'" class="btn-round" aria-label="Zavřít">{include icon, name: close, class: 'h-5 w-5'}</a>
+<h1 class="mt-4 font-serif text-[1.875rem] font-extrabold leading-tight">{$isRead ? 'Napsat ručně' : 'Přidat do přání'}</h1>
+
+<form n:name="addForm" class="mt-5 flex flex-col gap-4 pb-24" data-once>
+	<p n:foreach="$form->getOwnErrors() as $error" class="field-error" role="alert">{$error}</p>
+	<div>
+		<label n:name="title" class="field-label">Název</label>
+		<input n:name="title" n:class="input, $form['title']->hasErrors() ? input-invalid" autocomplete="off">
+		<p n:foreach="$form['title']->getErrors() as $error" class="field-error" role="alert">{$error}</p>
+	</div>
+	<div>
+		<label n:name="author" class="field-label">Autor</label>
+		<input n:name="author" class="input" autocomplete="off">
+	</div>
+	<p class="note">Kategorie a obálka se doplní samy.</p>
+
+	{if $isRead}
+		<fieldset class="date-picker flex flex-col gap-2.5">
+			<legend class="field-label">Dočteno</legend>
+			<div class="segment">
+				<label n:foreach="$form['precision']->getItems() as $key => $label" class="segment-option"><input n:name="precision:$key"><span>{$label}</span></label>
+			</div>
+			<div class="date-field" data-precision="day">
+				{include icon, name: calendar, class: 'h-5 w-5 text-icon'}
+				<span class="flex-1" data-date-label="day">{$dateLabels['day']}</span>
+				{include icon, name: chevronDown, class: 'h-5 w-5 text-icon'}
+				<input n:name="day" class="date-native" aria-label="Datum">
+			</div>
+			<div class="date-field" data-precision="month">
+				{include icon, name: calendar, class: 'h-5 w-5 text-icon'}
+				<span class="flex-1" data-date-label="month">{$dateLabels['month']}</span>
+				{include icon, name: chevronDown, class: 'h-5 w-5 text-icon'}
+				<input n:name="month" class="date-native" aria-label="Měsíc">
+			</div>
+			<div class="date-field" data-precision="year">
+				{include icon, name: calendar, class: 'h-5 w-5 text-icon'}
+				<span class="flex-1" data-date-label="year">{$dateLabels['year']}</span>
+				{include icon, name: chevronDown, class: 'h-5 w-5 text-icon'}
+				<select n:name="year" class="date-native" aria-label="Rok"></select>
+			</div>
+			<p n:foreach="[$form['day'], $form['month'], $form['year']] as $dateControl" n:if="$dateControl->hasErrors()" class="field-error" role="alert">{$dateControl->getError()}</p>
+		</fieldset>
+
+		<label class="toggle-row">
+			<span>Nedočteno</span>
+			<input n:name="unfinished" class="toggle">
+		</label>
+	{/if}
+
+	<div class="form-footer">
+		<button n:name="send" class="btn-primary">{$isRead ? 'Uložit knihu' : 'Uložit'}</button>
+	</div>
+</form>
+{/block}

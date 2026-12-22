@@ -34,5 +34,10 @@ abstract class SecuredPresenter extends BasePresenter
 
 		$this->template->profile = $this->profile;
 		$this->template->profiles = Profile::cases();
+		$this->template->activeNav = match ($this->getName()) {
+			'Wish' => 'wish',
+			'Stats' => 'stats',
+			default => 'timeline',
+		};
 	}
 }

@@ -60,3 +60,5 @@ services:
 	- App\Category\CategoryRepository
 	- App\Cover\CoverCandidateRepository
 	- App\Book\TimelineBuilder
+	- App\Book\BookCreator
+	- App\Enrichment\JobQueue

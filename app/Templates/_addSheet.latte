@@ -1,0 +1,33 @@
+{import "_icons.latte"}
+<dialog id="add-sheet" class="sheet" aria-labelledby="add-sheet-title" autofocus>
+	<div class="sheet-handle" aria-hidden="true"></div>
+	<h2 id="add-sheet-title" class="font-serif text-2xl font-extrabold">Přidat knihu</h2>
+	<form method="get" action="{link Book:add}" class="mt-4 flex flex-col gap-3" id="add-sheet-form">
+		<fieldset class="segment">
+			<legend class="sr-only">Seznam</legend>
+			<label class="segment-option"><input type="radio" name="list" value="read" n:attr="checked => $activeNav !== 'wish'"><span>Přečtená</span></label>
+			<label class="segment-option"><input type="radio" name="list" value="wish" n:attr="checked => $activeNav === 'wish'"><span>Přání</span></label>
+		</fieldset>
+		<label class="sheet-option sheet-option-primary">
+			<span class="sheet-option-icon">{include icon, name: camera, class: 'h-5 w-5'}</span>
+			<span class="flex-1">Vyfotit obálku</span>
+			{include icon, name: chevronRight, class: 'h-5 w-5'}
+			<input type="file" accept="image/*" capture="environment" class="sr-only" data-photo-input>
+		</label>
+		<label class="sheet-option">
+			<span class="sheet-option-icon">{include icon, name: image, class: 'h-5 w-5'}</span>
+			<span class="flex-1">Vybrat z galerie</span>
+			{include icon, name: chevronRight, class: 'h-5 w-5'}
+			<input type="file" accept="image/*" class="sr-only" data-photo-input>
+		</label>
+		<button type="submit" class="sheet-option">
+			<span class="sheet-option-icon">{include icon, name: pencil, class: 'h-5 w-5'}</span>
+			<span class="flex-1 text-left">Napsat ručně</span>
+			{include icon, name: chevronRight, class: 'h-5 w-5'}
+		</button>
+		<p class="field-error hidden" role="alert" data-photo-error></p>
+	</form>
+	<form method="dialog" class="mt-6 flex justify-center">
+		<button type="submit" class="sheet-close" aria-label="Zavřít">{include icon, name: close, class: 'h-6 w-6'}</button>
+	</form>
+</dialog>

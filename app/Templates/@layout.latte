@@ -17,13 +17,15 @@
 		{include content}
 	</main>
 
-	<nav aria-label="Hlavní menu" class="tabbar">
+	<nav n:if="empty($hideNav)" aria-label="Hlavní menu" class="tabbar">
 		<a n:href="Timeline:default" class="tabbar-item" n:attr="aria-current => $presenter->isLinkCurrent('Timeline:*') || $presenter->isLinkCurrent('Book:*') ? 'page'">{include icon, name: timeline}<span class="sr-only">Osa</span></a>
 		<a n:href="Stats:default" class="tabbar-item" n:attr="aria-current => $presenter->isLinkCurrent('Stats:*') ? 'page'">{include icon, name: stats}<span class="sr-only">Statistiky</span></a>
-		<button type="button" class="tabbar-item tabbar-add" data-add-open>{include icon, name: plus}<span class="sr-only">Přidat knihu</span></button>
+		<button type="button" class="tabbar-item tabbar-add" data-add-open aria-haspopup="dialog">{include icon, name: plus}<span class="sr-only">Přidat knihu</span></button>
 		<a n:href="Wish:default" class="tabbar-item" n:attr="aria-current => $presenter->isLinkCurrent('Wish:*') ? 'page'">{include icon, name: gift}<span class="sr-only">Přání</span></a>
 		<button type="button" popovertarget="profile-menu" class="tabbar-item tabbar-profile" style="color: {$profile->color()|cssColor|noescape}">{include icon, name: user}<span class="sr-only">Profil</span></button>
 	</nav>
+
+	{include '_addSheet.latte'}
 
 	<div id="profile-menu" popover class="profile-menu">
 		<form method="post" action="{link Profile:select}" class="flex flex-col">
