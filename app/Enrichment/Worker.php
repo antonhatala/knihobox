@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enrichment;
+
+use App\Book\BookRepository;
+use App\Book\BookUpdate;
+use App\Book\EnrichmentStatus;
+use Throwable;
+use Tracy\ILogger;
+
+final class Worker
+{
+	public function __construct(
+		private readonly JobQueue $queue,
+		private readonly Enricher $enricher,
+		private readonly BookRepository $books,
+		private readonly ILogger $logger,
+	) {
+	}
+
+	public function runOnce(): int
+	{
+		$processed = 0;
+		while (($job = $this->queue->claimNext()) !== null) {
+			$processed++;
+			try {
+				$this->enricher->process($job);
+				$this->queue->complete($job);
+			} catch (RetryableEnrichmentException $e) {
+				if (!$this->queue->retryLater($job, $e->getMessage())) {
+					$this->markFailed($job);
+				}
+			} catch (PermanentEnrichmentException $e) {
+				$this->queue->abandon($job, $e->getMessage());
+				$this->markFailed($job);
+			} catch (Throwable $e) {
+				$this->logger->log(sprintf('Doplnění knihy %d selhalo: %s: %s', $job->bookId, $e::class, $e->getMessage()), ILogger::EXCEPTION);
+				if (!$this->queue->retryLater($job, $e::class)) {
+					$this->markFailed($job);
+				}
+			}
+		}
+
+		return $processed;
+	}
+
+	private function markFailed(Job $job): void
+	{
+		$this->books->update($job->bookId, (new BookUpdate)->status(EnrichmentStatus::Failed));
+	}
+}

@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Book\BookRepository;
+use App\Book\EnrichmentStatus;
+use App\Category\CategoryRepository;
+use App\Cover\CoverCandidateRepository;
+use App\Cover\PhotoStorage;
+use App\Enrichment\Enricher;
+use App\Enrichment\JobKind;
+use App\Enrichment\JobQueue;
+use App\Enrichment\PermanentEnrichmentException;
+use App\Enrichment\RetryableEnrichmentException;
+use App\Enrichment\RetryPolicy;
+use App\Enrichment\Worker;
+use Tester\Assert;
+use Tracy\ILogger;
+use Tests\Helpers\FakeCatalog;
+use Tests\Helpers\FakeClock;
+use Tests\Helpers\FakeRecognizer;
+use Tests\Helpers\Fixtures;
+use Tests\Helpers\TestDatabase;
+
+require __DIR__ . '/../bootstrap.php';
+
+final class MemoryLogger implements ILogger
+{
+	/** @var list<string> */
+	public array $lines = [];
+
+	public function log(mixed $value, string $level = self::INFO): void
+	{
+		$this->lines[] = $level . ': ' . ($value instanceof Throwable ? $value->getMessage() : (is_scalar($value) ? (string) $value : get_debug_type($value)));
+	}
+}
+
+/** @return array{Worker, BookRepository, JobQueue, FakeClock, \App\Database\Db, MemoryLogger} */
+function workerWith(FakeRecognizer $recognizer): array
+{
+	$db = TestDatabase::create();
+	$clock = new FakeClock;
+	$books = new BookRepository($db, $clock);
+	$queue = new JobQueue($db, $clock);
+	$enricher = new Enricher($books, new CategoryRepository($db, $clock), new CoverCandidateRepository($db), $recognizer, new FakeCatalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock));
+	$logger = new MemoryLogger;
+
+	return [new Worker($queue, $enricher, $books, $logger), $books, $queue, $clock, $db, $logger];
+}
+
+test('retry then fail', function (): void {
+	[$worker, $books, $queue, $clock, $db] = workerWith(new FakeRecognizer(new RetryableEnrichmentException('Claude: HTTP 529')));
+	$id = Fixtures::readBook($books);
+	$queue->enqueue($id, JobKind::EnrichText);
+	for ($i = 0; $i < RetryPolicy::MaxAttempts; $i++) {
+		Assert::same(1, $worker->runOnce());
+		Assert::same(0, $worker->runOnce());
+		$clock->advance('+2 hours');
+	}
+	Assert::same(EnrichmentStatus::Failed, $books->get($id)->status);
+	Assert::same(0, $db->fetchField('SELECT COUNT(*) FROM job'));
+});
+
+test('permanent fails immediately', function (): void {
+	[$worker, $books, $queue, , $db] = workerWith(new FakeRecognizer(new PermanentEnrichmentException('Obálku nejde přečíst.')));
+	$id = Fixtures::readBook($books);
+	$queue->enqueue($id, JobKind::EnrichText);
+	Assert::same(1, $worker->runOnce());
+	Assert::same(EnrichmentStatus::Failed, $books->get($id)->status);
+	Assert::same(0, $db->fetchField('SELECT COUNT(*) FROM job'));
+});
+
+test('unexpected error is logged and retried', function (): void {
+	[$worker, $books, $queue, , $db, $logger] = workerWith(new FakeRecognizer(new LogicException('chyba v kódu')));
+	$id = Fixtures::readBook($books);
+	$queue->enqueue($id, JobKind::EnrichText);
+	Assert::same(1, $worker->runOnce());
+	Assert::same(EnrichmentStatus::Pending, $books->get($id)->status);
+	Assert::same(1, $db->fetchField('SELECT attempts FROM job'));
+	Assert::count(1, $logger->lines);
+	Assert::contains('chyba v kódu', $logger->lines[0]);
+});
+
+test('run once is idempotent after done', function (): void {
+	[$worker, $books, $queue] = workerWith(FakeRecognizer::book('Saturnin', 'Román', 'Zdeněk Jirotka'));
+	$id = Fixtures::readBook($books);
+	$queue->enqueue($id, JobKind::EnrichText);
+	Assert::same(1, $worker->runOnce());
+	Assert::same(EnrichmentStatus::Done, $books->get($id)->status);
+	Assert::same(0, $worker->runOnce());
+});

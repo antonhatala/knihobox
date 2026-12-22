@@ -75,4 +75,6 @@ services:
 		create: GuzzleHttp\Client([timeout: 15, connect_timeout: 5])
 		autowired: false
 	bookCatalog: App\Enrichment\GoogleBooksCatalog(@googleHttp, %googleBooksApiKey%)
+	- App\Enrichment\Enricher
+	- App\Enrichment\Worker
 	- App\Enrichment\JobQueue

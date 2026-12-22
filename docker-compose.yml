@@ -40,6 +40,20 @@ services:
     volumes:
       - .:/app
 
+  worker:
+    build:
+      context: .
+      target: development
+    profiles: ["tools"]
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_ENV: dev
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+    command: php bin/worker.php
+
   e2e:
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     profiles: ["tools"]

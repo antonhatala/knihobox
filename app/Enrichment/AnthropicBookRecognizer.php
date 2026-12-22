@@ -27,8 +27,9 @@ final class AnthropicBookRecognizer implements BookRecognizer
 		Pomáháš vést osobní seznam přečtených knih. Odpověz jen podle zadaného schématu.
 
 		Kategorie: vyber právě jednu kategorii z tohoto seznamu a do pole category napiš přesně její název.
-		Novou kategorii navrhni jen tehdy, když kniha do žádné ze seznamu opravdu nepatří. Pak nastav new_category na true
-		a jako category napiš krátký český název nové kategorie.
+		Nová kategorie je výjimka: navrhni ji jen tehdy, když kniha do žádné ze seznamu opravdu nepatří. Když se nabízí
+		blízká kategorie ze seznamu, zvol ji (beletrie bez jasnějšího zařazení patří do kategorie Román). Pro novou
+		kategorii nastav new_category na true a jako category napiš krátký český název.
 
 		Pole category_phrase je 4. pád množného čísla, který doplní větu „Nejčastěji čteš …“. U kategorie ze seznamu použij
 		frázi uvedenou za dvojtečkou.
