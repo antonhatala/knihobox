@@ -105,6 +105,14 @@
 		@apply mx-auto w-full max-w-md px-5 pt-(--page-top) pb-[calc(env(safe-area-inset-bottom)+7rem)];
 	}
 
+	.page-header {
+		@apply flex min-h-9 items-start justify-between gap-3;
+	}
+
+	.page-title {
+		@apply font-serif text-[1.75rem] leading-9 font-bold;
+	}
+
 	.app-shell {
 		padding-top: max(var(--top-inset), env(safe-area-inset-top));
 

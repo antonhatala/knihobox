@@ -1,9 +1,9 @@
 {import '../_cover.latte'}
 {import '_shareSheet.latte'}
 {block content}
-<header class="flex items-start justify-between gap-3">
+<header class="page-header">
 	<div>
-		<h1 class="font-serif text-[1.75rem] font-bold leading-tight">Přání</h1>
+		<h1 class="page-title">Přání</h1>
 		<p class="mt-0.5 text-[0.8125rem] text-muted">{count($wishes)|books}</p>
 	</div>
 	<button type="button" class="btn-pill mt-1" data-dialog-open="share-sheet" aria-haspopup="dialog">{include icon, name: share, class: 'h-4 w-4'}Sdílet</button>
