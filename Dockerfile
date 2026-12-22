@@ -49,7 +49,8 @@ COPY docker/nginx.prod.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisor/conf.d/knihobox.conf
 COPY docker/php-fpm.prod.conf /usr/local/etc/php-fpm.d/zz-knihobox.conf
 COPY docker/entrypoint.prod.sh /usr/local/bin/entrypoint.prod.sh
-RUN chmod +x /usr/local/bin/entrypoint.prod.sh
+COPY docker/backup-scheduler.sh /usr/local/bin/backup-scheduler.sh
+RUN chmod +x /usr/local/bin/entrypoint.prod.sh /usr/local/bin/backup-scheduler.sh
 
 COPY --chown=www-data:www-data . /var/www/html
 COPY --from=vendor --chown=www-data:www-data /app/vendor /var/www/html/vendor

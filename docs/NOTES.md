@@ -95,3 +95,35 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - Vendor stage běží na vlastním PHP 8.6 základu, protože image `composer:2` má starší PHP.
 
 ## Zálohy a obnova
+
+- Každou noc v 03:30 (Europe/Prague) spustí `backup-scheduler` (supervisord, pod `www-data`) `php bin/backup.php`
+  s limitem 30 minut. Při chybě se zapíše do logu `Záloha selhala: …`, skript skončí s kódem 1 a appka běží dál.
+- `BackupRunner`: `VACUUM INTO` do `temp/knihobox-{YYYY-MM-DD}.db`, nahrání do `db/` a smazání lokální kopie;
+  v `db/` se mažou kopie starší 30 dní; z `var/photos/{profil}/` se nahrají fotky, které v `photos/{profil}/`
+  ještě nejsou; fotky smazané v appce (`photo_deleted`) zmizí ze zálohy po 30 dnech.
+- Bunny Storage API (ověřeno v dokumentaci bunny.net/docs/reference/storage-api, 2026-12-22): hostitel podle
+  primárního regionu zóny (`storage.bunnycdn.com` pro Falkenstein, jinak např. `sg.storage.bunnycdn.com`),
+  hlavička `AccessKey` s heslem zóny (záložka FTP & API Access, ne API klíč účtu). `PUT /{zona}/{cesta}` se
+  surovým obsahem vrací 201 a sám založí složky, hlavička `Checksum` nese SHA256 obsahu velkými písmeny hex.
+  `GET /{zona}/{slozka}/` vrací pole objektů s `ObjectName`, `IsDirectory`, `Length`, `DateCreated`
+  (např. `2017-03-10T03:06:48.203`, bez časové zóny, bere se jako UTC). `DELETE /{zona}/{cesta}` vrací 200
+  a složku maže rekurzivně, proto `BunnyBackupStorage` přijímá jen cesty k souborům bez `..`.
+- Env: `BACKUP_STORAGE_ENDPOINT` (jen hostitel, např. `storage.bunnycdn.com`), `BACKUP_STORAGE_ZONE`,
+  `BACKUP_STORAGE_PASSWORD`. Bez nich `bin/backup.php` skončí hláškou „Zálohy nejsou nastavené“.
+- Ruční záloha: v konzoli kontejneru na Bunny `su -s /bin/sh www-data -c "php /var/www/html/bin/backup.php"`.
+- Obnova lokálně (heslo zóny se načte z `.env`, nikam se nevypisuje):
+
+  ```sh
+  set -a; . ./.env; set +a
+  Z="https://$BACKUP_STORAGE_ENDPOINT/$BACKUP_STORAGE_ZONE"
+  mkdir -p var-restore/photos/anton var-restore/photos/anna
+  curl -fsS -H "AccessKey: $BACKUP_STORAGE_PASSWORD" "$Z/db/knihobox-2026-12-22.db" -o var-restore/knihobox.db
+  for p in anton anna; do
+    curl -fsS -H "AccessKey: $BACKUP_STORAGE_PASSWORD" "$Z/photos/$p/" \
+      | python3 -c 'import json,sys; [print(o["ObjectName"]) for o in json.load(sys.stdin) if not o["IsDirectory"]]' \
+      | while read -r f; do curl -fsS -H "AccessKey: $BACKUP_STORAGE_PASSWORD" "$Z/photos/$p/$f" -o "var-restore/photos/$p/$f"; done
+  done
+  ```
+
+  Pak `var-restore` přejmenovat na `var` (původní `var` odložit) a spustit dev appku. Obsah `var-restore`
+  jsou osobní data, do repa ani do image nepatří.

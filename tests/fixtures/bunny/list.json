@@ -1,0 +1,4 @@
+[
+	{"Guid": "c0ffee00-0000-0000-0000-000000000001", "StorageZoneName": "knihobox-zaloha", "Path": "/knihobox-zaloha/db/", "ObjectName": "knihobox-2026-12-21.db", "Length": 4096, "LastChanged": "2026-12-21T02:30:05.123", "IsDirectory": false, "ServerId": 1, "UserId": "u", "DateCreated": "2026-12-21T02:30:05.123", "StorageZoneId": 1},
+	{"Guid": "c0ffee00-0000-0000-0000-000000000002", "StorageZoneName": "knihobox-zaloha", "Path": "/knihobox-zaloha/db/", "ObjectName": "starsi", "Length": 0, "LastChanged": "2026-11-01T10:00:00", "IsDirectory": true, "ServerId": 1, "UserId": "u", "DateCreated": "2026-11-01T10:00:00", "StorageZoneId": 1}
+]

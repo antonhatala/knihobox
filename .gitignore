@@ -8,6 +8,7 @@
 docker-compose.override.yml
 
 /var-smoke/
+/var-restore/
 /reports/
 /research_notes/
 
