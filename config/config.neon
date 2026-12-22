@@ -1,6 +1,7 @@
 parameters:
 	appPasswordHash: %env.APP_PASSWORD_HASH%
 	databasePath: %env.DATABASE_PATH%
+	anthropicApiKey: %env.ANTHROPIC_API_KEY%
 
 application:
 	mapping: App\Presenters\*Presenter
@@ -63,4 +64,9 @@ services:
 	- App\Book\BookCreator
 	- App\Book\BookEditor
 	- App\Cover\PhotoStorage(%rootDir%/var/photos)
+	anthropicClient:
+		type: Anthropic\Client
+		create: App\Enrichment\AnthropicClientFactory::create(%anthropicApiKey%)
+		autowired: false
+	bookRecognizer: App\Enrichment\AnthropicBookRecognizer(@anthropicClient)
 	- App\Enrichment\JobQueue

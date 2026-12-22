@@ -19,6 +19,25 @@ Invarianty a pasti, které nejsou vidět z kódu (kód je bez komentářů).
 
 ## Claude API
 
+Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
+
+- `new Anthropic\Client(apiKey: ..., requestOptions: ['transporter' => PSR-18 klient, 'maxRetries' => N])`. Prázdný
+  `apiKey` neznamená chybu: klient pak hledá `ANTHROPIC_API_KEY` a přihlášení `ant auth login`. Proto továrna bez klíče
+  vyhodí výjimku sama a testy předávají vymyšlený klíč.
+- Volání jde přes `$client->beta->messages->create(...)`, protože jen beta služba má `fallbacks` a `betas`
+  (`betas` se posílá jako hlavička `anthropic-beta`). Pojmenované parametry jsou camelCase: `maxTokens`, `outputConfig`.
+- Obrázek: `['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => ...]]`.
+  SDK klíč `mediaType` serializuje na `media_type`.
+- Strukturovaný výstup: `outputConfig: ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => [...]]]`.
+  Schéma nesmí mít `nullable`, nulovatelný typ je `["string", "null"]`.
+- `stopReason` je řetězec. `schema_enforcement_failed` a `max_tokens` se opakují, `refusal` je trvalé selhání.
+  Před `json_decode` se vždy kontroluje `stopReason`.
+- S `fallbacks: 'default'` může odpověď obsahovat blok typu `fallback`, text se proto bere z prvního bloku typu `text`.
+- Výjimky: `Core\Exceptions\APIConnectionException` (síť, timeout), `APIStatusException` s `$status`.
+  429 je `RateLimitException`, 5xx `InternalServerException`, 529 `OverloadedException`. Tyto jsou dočasné, ostatní 4xx
+  trvalé.
+- Model `claude-opus-5-6` nejde spustit bez přemýšlení. Parametr `thinking` se neposílá, hloubku řídí `effort`.
+
 ## Deploy a provoz
 
 ## Zálohy a obnova

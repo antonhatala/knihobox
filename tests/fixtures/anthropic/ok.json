@@ -1,0 +1,21 @@
+{
+ "id": "msg_test",
+ "type": "message",
+ "role": "assistant",
+ "model": "claude-opus-5-6",
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"readable\": true, \"title\": \"Saturnin\", \"authors\": [\"Zdeněk Jirotka\"], \"category\": \"Román\", \"category_phrase\": \"romány\", \"new_category\": false}",
+   "citations": null
+  }
+ ],
+ "stop_reason": "end_turn",
+ "stop_sequence": null,
+ "usage": {
+  "input_tokens": 1200,
+  "output_tokens": 60,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0
+ }
+}
