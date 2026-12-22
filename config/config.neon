@@ -7,6 +7,8 @@ application:
 
 latte:
 	debugger: false
+	extensions:
+		- App\Latte\CzechExtension
 
 http:
 	headers:
