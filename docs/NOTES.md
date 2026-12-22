@@ -74,12 +74,25 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - `CoverFinder`: svazky Google (současní kandidáti s `volume_id`, pak hledání; nejvýš 4, napřed detail svazku kvůli
   větší obálce), pak ISBN z knihovny.cz (ČNB a novější vydání dřív) a z Google (nejvýš 3) a pro každé ISBN Knihy
   Dobrovský, Martinus a Open Library. Nejvýš 8 uložených kandidátů. Selhání zdroje se zaloguje a pokračuje se.
+- Shoda názvů (`Titles::matches`): porovnává se hlavní část názvu (před `:` a před koncem věty, pokud před ním jsou
+  aspoň dvě slova). Název z katalogu smí být kratším začátkem našeho, jen když má aspoň dvě slova („Odse*te se“
+  k „Odse*te se, vypadněte…“), delší název z katalogu se nebere (díl 2). ISBN z Google jen ze shodných názvů.
+- Hledání bez autora bere z Google jen shodné názvy o aspoň dvou slovech a jednoslovný název bez autora se nehádá
+  ani přes knihovny.cz (obálka jiné knihy je horší než žádná). Když hledání s autorem nic nenajde, zkusí se hlavní
+  část názvu bez autora a autor se porovná tolerantně (`Authors::resemble`: příjmení bez „-ová“, překlep o jedno
+  písmeno, např. Cainová a Cain, Fialová a Fílová). knihovny.cz při prázdném výsledku zkusí příjmení bez „-ová“,
+  protože zahraniční autory katalogizují v původním tvaru.
 - Dobrovský: obálka jen když stránka produktu obsahuje `"gtin13":"<isbn>"`. Martinus ukazuje podobné tituly i bez
   shody, proto se otevře stránka první položky a obálka se bere jen při `"isbn":"<isbn>"`. Open Library s
   `?default=false`, takže chybějící obálka je 404.
 - Guzzle `sendRequest` nesleduje přesměrování; `CoverFiles` a `DobrovskyLookup` je sledují ručně, jen `https://`.
 - `CoverFiles` ukládá do `var/covers/<sha256 32 znaků>.<jpg|png|webp>` (stejný obrázek jednou): JPEG, PNG nebo WebP,
-  nejvýš 5 MB, šířka aspoň 100 px, výška/šířka 1,1 až 2,0, bez dvou zástupných obrázků Google (MD5 z Calibre).
+  nejvýš 5 MB (hlídá už klient při přenosu), šířka aspoň 100 px, výška/šířka 0,9 až 2,0 (některé knihy jsou
+  čtvercové, třeba řada vydání Jan Melvil), bez známých zástupných obrázků v `CoverFiles::Placeholders` (dva od
+  Google podle Calibre, „Omlouváme se, obálka zatím není dostupná“ od Knih Dobrovský).
+- `CoverRefresher`: uložený zástupný obrázek smaže i bez náhrady. Když některý zdroj selže (třeba kvóta Google),
+  uložené obálky, které se znovu nenašly, zůstanou a vybraná obálka se nemění. Bez nálezu a bez selhání zůstává
+  hotová kniha, jak je.
 - Zobrazují se jen kandidáti s `file_path` (`/cover/show/<id>`, na veřejné stránce `/prani/<token>/obalka/<id>`
   jen pro přání majitele odkazu). CSP `img-src 'self' data: blob:`. Výběr v úpravě ukazuje jen uložené kandidáty,
   položky formuláře ale obsahují všechny, aby vzdálený kandidát z dřívějška nerozbil výchozí hodnotu.
@@ -90,7 +103,22 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - Měření nad importem lokálně (bez Clauda, data mimo repo): dočasná databáze `-e DATABASE_PATH=/tmp/measure.db`,
   `php bin/migrate.php`, oba JSONy přes `Importer`, pak `php bin/covers.php`. Obálky přitom padají do `var/covers/`
   vývojového stromu, po měření je smazat.
+- Měření počítá nalezené obálky, ne správné. Zástupné obrázky a obálky jiných knih odhalí jen pohled na osu.
+- Log (úroveň info, `log/info.log`, v kontejneru na výstup, tedy v logu Bunny): „Worker spuštěn.“ (každý start,
+  supervisord ho restartuje po 15 minutách), „Úloha <druh> pro knihu N, pokus K.“, „Doplnění knihy N hotovo.“,
+  souhrn hledání „Obálky pro knihu N: výsledky Google X [bez autora], ISBN …, nalezeno google 1, dobrovsky 1.“
+  a výsledek „Obálky pro knihu N: vybraná obálka <zdroj>.“ nebo „bez obálky.“ Varování a chyby zůstávají jako dřív.
+- Migrace `004_requeue_covers.sql` po nasazení jednou zařadí `find_covers` pro všechny knihy s názvem (rozběhnutou
+  úlohu nepřepíše). Zámky obálek platí, uživatelem vybraná obálka zůstane.
 - Všechny odchozí požadavky nesou `User-Agent: Knihobox/1.0` a nic o uživatelích.
+
+## Obrázky a vzhled
+
+- Fotky a obálky posílá `BasePresenter::sendImage`: odebere `Pragma` a `Expires`, které pošle start session, nastaví
+  `Cache-Control`, ETag a Last-Modified, a na `If-None-Match` vrátí 304. Prohlížeč, který při obnovení stránky
+  obrázky ověřuje, je tak nestahuje znovu celé. Service worker adresy s `?` neobsluhuje, cache je čistě HTTP.
+- Hlavní obrazovky (osa, statistiky, přání, import) mají stejnou hlavičku `.page-header` s nadpisem `.page-title`
+  (h1), aby nadpis při přepínání neposkakoval. Hlídá to e2e `22-page-titles`.
 
 ## PWA a iOS
 

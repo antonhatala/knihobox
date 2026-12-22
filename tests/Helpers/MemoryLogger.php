@@ -16,4 +16,10 @@ final class MemoryLogger implements ILogger
 	{
 		$this->lines[] = $level . ': ' . ($value instanceof Throwable ? $value->getMessage() : (is_scalar($value) ? (string) $value : get_debug_type($value)));
 	}
+
+	/** @return list<string> */
+	public function problems(): array
+	{
+		return array_values(array_filter($this->lines, static fn(string $line): bool => !str_starts_with($line, self::INFO . ': ')));
+	}
 }

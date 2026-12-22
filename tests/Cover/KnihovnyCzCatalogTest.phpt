@@ -55,3 +55,12 @@ test('failure', function (): void {
 	Assert::exception(static fn() => (new KnihovnyCzCatalog(new FakeHttpClient([$network])))->editions('Vymyšlená kniha', null), CoverLookupFailed::class, 'knihovny.cz: GuzzleHttp\Exception\ConnectException');
 	Assert::exception(static fn() => (new KnihovnyCzCatalog(new FakeHttpClient([new Response(200, [], 'není json')])))->editions('Vymyšlená kniha', null), CoverLookupFailed::class, 'knihovny.cz: neplatný JSON');
 });
+
+test('feminine surname retried without suffix', function (): void {
+	$empty = new Response(200, ['Content-Type' => 'application/json'], '{"resultCount":0,"records":[],"status":"OK"}');
+	$http = new FakeHttpClient([$empty, library()]);
+	Assert::count(3, (new KnihovnyCzCatalog($http))->editions('Vymyšlená kniha. Druhá věta', 'Eva Nováková'));
+	Assert::count(2, $http->requests);
+	Assert::contains('lookfor=title:(Vymyšlená kniha) AND author:(Nováková)&', str_replace('+', ' ', rawurldecode($http->requests[0]->getUri()->getQuery())));
+	Assert::contains('lookfor=title:(Vymyšlená kniha) AND author:(Novák)&', str_replace('+', ' ', rawurldecode($http->requests[1]->getUri()->getQuery())));
+});

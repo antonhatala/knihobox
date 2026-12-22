@@ -11,6 +11,7 @@ require __DIR__ . '/../vendor/autoload.php';
 $arguments = $_SERVER['argv'] ?? [];
 $once = is_array($arguments) && in_array('--once', $arguments, true);
 $container = Bootstrap::boot()->createContainer();
+$container->getByType(Tracy\ILogger::class)->log('Worker spuštěn.', Tracy\ILogger::INFO);
 $container->getByType(ReservationService::class)->purgeExpired();
 $worker = $container->getByType(Worker::class);
 $started = time();

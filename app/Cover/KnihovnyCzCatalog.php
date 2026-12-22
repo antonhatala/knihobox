@@ -22,10 +22,25 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 
 	public function editions(string $title, ?string $author): array
 	{
-		$records = $this->records($title, $author);
+		$surname = Authors::surname($author);
+		$editions = $this->matching($title, $this->records($title, $surname));
+		$plain = $surname !== null ? Authors::withoutFeminineSuffix($surname) : null;
+		if ($editions === [] && $plain !== null) {
+			$editions = $this->matching($title, $this->records($title, $plain));
+		}
+
+		return $editions;
+	}
+
+	/**
+	 * @param array<mixed> $records
+	 * @return list<Edition>
+	 */
+	private function matching(string $title, array $records): array
+	{
 		$matching = [];
 		foreach ($records as $index => $record) {
-			if (!is_array($record) || !is_string($record['title'] ?? null) || !Titles::same($record['title'], $title)) {
+			if (!is_array($record) || !is_string($record['title'] ?? null) || !Titles::matches($record['title'], $title)) {
 				continue;
 			}
 
@@ -58,11 +73,11 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 	}
 
 	/** @return array<mixed> */
-	private function records(string $title, ?string $author): array
+	private function records(string $title, ?string $surname): array
 	{
-		$lookfor = 'title:(' . self::clean(Titles::beforeColon($title)) . ')';
-		$surname = self::surname($author);
-		if ($surname !== null) {
+		$lookfor = 'title:(' . self::clean(Titles::main($title)) . ')';
+		$surname = $surname !== null ? self::clean($surname) : '';
+		if ($surname !== '') {
 			$lookfor .= ' AND author:(' . $surname . ')';
 		}
 
@@ -96,18 +111,6 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 	private static function clean(string $value): string
 	{
 		return trim(preg_replace('/\s+/u', ' ', str_replace(['(', ')', '"', ':'], ' ', $value)) ?? '');
-	}
-
-	private static function surname(?string $author): ?string
-	{
-		$first = self::clean(explode(',', $author ?? '', 2)[0]);
-		if ($first === '') {
-			return null;
-		}
-
-		$words = explode(' ', $first);
-
-		return end($words);
 	}
 
 	private static function year(mixed $dates): ?int

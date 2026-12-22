@@ -46,10 +46,15 @@ final class RefresherWorld
 
 	public FakeCatalog $catalog;
 
+	public CoverFiles $files;
+
 	public CoverRefresher $refresher;
 
-	/** @param array<int|string, string>|\Throwable $byIsbn */
-	public function __construct(array|\Throwable $byIsbn = [Isbn1 => 'https://d/1'], ?FakeCatalog $catalog = null)
+	/**
+	 * @param array<int|string, string>|\Throwable $byIsbn
+	 * @param list<string> $placeholderUrls
+	 */
+	public function __construct(array|\Throwable $byIsbn = [Isbn1 => 'https://d/1'], ?FakeCatalog $catalog = null, array $placeholderUrls = [])
 	{
 		$this->catalog = $catalog ?? new FakeCatalog;
 		$this->db = TestDatabase::create();
@@ -64,9 +69,9 @@ final class RefresherWorld
 			'https://g/1' => FakeImageServer::cover('https://g/1'),
 			'https://g/2' => FakeImageServer::cover('https://g/2'),
 		]);
-		$files = new CoverFiles(sys_get_temp_dir() . '/knihobox-refresher-' . bin2hex(random_bytes(6)), $server);
-		$finder = new CoverFinder($this->catalog, new FakeLibrary([new Edition(Isbn1, 2014)]), $files, new MemoryLogger, [$this->lookup]);
-		$this->refresher = new CoverRefresher($this->db, $this->books, $this->covers, $finder, $this->queue);
+		$this->files = new CoverFiles(sys_get_temp_dir() . '/knihobox-refresher-' . bin2hex(random_bytes(6)), $server, array_map(static fn(string $url): string => md5(FakeImageServer::cover($url)), $placeholderUrls));
+		$finder = new CoverFinder($this->catalog, new FakeLibrary([new Edition(Isbn1, 2014)]), $this->files, new MemoryLogger, [$this->lookup]);
+		$this->refresher = new CoverRefresher($this->db, $this->books, $this->covers, $finder, $this->queue, $this->files);
 	}
 }
 
@@ -184,4 +189,29 @@ test('nothing found keeps stored covers of a finished book', function (): void {
 	$world->refresher->refresh($id);
 	Assert::same([$old[0]->id], array_map(static fn($candidate) => $candidate->id, $world->covers->forBook($id)));
 	Assert::same($old[0]->id, $world->books->get($id)->coverCandidateId);
+});
+
+test('stored placeholder is dropped even when nothing better is found', function (): void {
+	$world = new RefresherWorld([], null, ['https://p/1']);
+	$id = Fixtures::readBook($world->books);
+	$file = str_repeat('e', 32) . '.png';
+	@mkdir(dirname($world->files->absolutePath($file)), 0o775, true);
+	file_put_contents($world->files->absolutePath($file), FakeImageServer::cover('https://p/1'));
+	$old = $world->covers->replace($id, [['url' => 'https://p/1', 'volumeId' => null, 'publishedYear' => null, 'source' => CoverOrigin::Dobrovsky, 'filePath' => $file]]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->status(EnrichmentStatus::Done));
+	Assert::null($world->refresher->refresh($id));
+	Assert::same([], $world->covers->forBook($id));
+	Assert::same(CoverSource::None, $world->books->get($id)->coverSource);
+});
+
+test('failed source keeps stored covers it did not find again', function (): void {
+	$world = new RefresherWorld([Isbn1 => 'https://d/1'], new FakeCatalog(new \App\Enrichment\RetryableEnrichmentException('Google Books: HTTP 429')));
+	$id = Fixtures::readBook($world->books);
+	$file = $world->files->store('https://g/1') ?? throw new LogicException('missing');
+	$old = $world->covers->replace($id, [['url' => 'https://g/1', 'volumeId' => 'volA', 'publishedYear' => 2020, 'filePath' => $file]]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->status(EnrichmentStatus::Done));
+	Assert::same(CoverOrigin::Google, $world->refresher->refresh($id));
+	Assert::same(['https://d/1', 'https://g/1'], array_map(static fn($candidate) => $candidate->url, $world->covers->forBook($id)));
+	$chosen = $world->covers->find($world->books->get($id)->coverCandidateId ?? 0) ?? throw new LogicException('missing');
+	Assert::same('https://g/1', $chosen->url);
 });

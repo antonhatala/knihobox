@@ -69,18 +69,21 @@ test('oversized body rejected', function (): void {
 });
 
 test('too small or wrong shape rejected', function (): void {
-	foreach ([[90, 135], [300, 300], [300, 700]] as [$width, $height]) {
+	foreach ([[90, 135], [300, 250], [300, 700]] as [$width, $height]) {
 		Assert::null((new CoverFiles(coverDir(), new FakeHttpClient([image(Images::png($width, $height))])))->store('https://example.com/a'), "$width x $height");
 	}
 
-	Assert::notNull((new CoverFiles(coverDir(), new FakeHttpClient([image(Images::png(100, 150))])))->store('https://example.com/a'));
+	foreach ([[100, 150], [450, 450], [450, 439]] as [$width, $height]) {
+		Assert::notNull((new CoverFiles(coverDir(), new FakeHttpClient([image(Images::png($width, $height))])))->store('https://example.com/a'), "$width x $height");
+	}
 });
 
-test('google placeholder rejected', function (): void {
+test('known placeholders rejected', function (): void {
 	$body = Images::png(300, 450, 'placeholder');
 	Assert::null((new CoverFiles(coverDir(), new FakeHttpClient([image($body)]), [md5($body)]))->store('https://example.com/a'));
-	Assert::contains('0de4383ebad0adad5eeb8975cd796657', CoverFiles::GooglePlaceholders);
-	Assert::contains('a64fa89d7ebc97075c1d363fc5fea71f', CoverFiles::GooglePlaceholders);
+	Assert::contains('0de4383ebad0adad5eeb8975cd796657', CoverFiles::Placeholders);
+	Assert::contains('a64fa89d7ebc97075c1d363fc5fea71f', CoverFiles::Placeholders);
+	Assert::contains('2d08f1918bbe640c1e72976045429f1a', CoverFiles::Placeholders);
 });
 
 test('non 200 rejected', function (): void {

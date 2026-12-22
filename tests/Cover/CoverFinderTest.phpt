@@ -127,8 +127,8 @@ test('failing source is logged and skipped', function (): void {
 	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, new CoverLookupFailed('Dobrovský: HTTP 503'))];
 	[$finder, $logger] = finder($catalog, new FakeLibrary(new CoverLookupFailed('knihovny.cz: HTTP 500')), server(['https://g/thumb1']), $lookups);
 	Assert::same([[CoverOrigin::Google, 'https://g/thumb1', 'vol1', null, null]], summary($finder->find(7, 'Vymyšlená kniha', null, [])));
-	Assert::count(1, $logger->lines);
-	Assert::contains('Obálky pro knihu 7: knihovny.cz: HTTP 500', $logger->lines[0]);
+	Assert::count(1, $logger->problems());
+	Assert::contains('Obálky pro knihu 7: knihovny.cz: HTTP 500', $logger->problems()[0]);
 });
 
 test('nothing found gives empty list', function (): void {
@@ -145,4 +145,60 @@ test('isbns only from google hits with the same title', function (): void {
 	[$finder] = finder($catalog, new FakeLibrary, server(['https://d/1', 'https://d/2']), $lookups);
 	Assert::same([[CoverOrigin::Dobrovsky, 'https://d/1', null, Isbn1, 2020]], summary($finder->find(7, 'Vymyšlená kniha', null, [])));
 	Assert::same([Isbn1], $lookups[0]->requests);
+});
+
+test('search without author keeps only matching titles', function (): void {
+	$catalog = new FakeCatalog([new CatalogHit('vol1', 'Tichá voda: o lásce a manželství', [], 2020, 'https://g/1', [Isbn1])]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1'])];
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://g/1', 'https://d/1']), $lookups);
+	Assert::same([], $finder->find(7, 'Manželství', null, []));
+	Assert::same([], $lookups[0]->requests);
+});
+
+test('shorter catalog title gives its isbn', function (): void {
+	$catalog = new FakeCatalog([new CatalogHit('vol1', 'Zbav se toho', ['Eva Kos'], 2020, null, [Isbn1])]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1'])];
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://d/1']), $lookups);
+	Assert::same([[CoverOrigin::Dobrovsky, 'https://d/1', null, Isbn1, 2020]], summary($finder->find(7, 'Zbav se toho, uteč a začni znovu', 'Eva Kos', [])));
+});
+
+test('title only fallback accepts a similar author', function (): void {
+	$catalog = new FakeCatalog([], [], ['Vymyšlená kniha|' => [
+		new CatalogHit('vol1', 'Vymyšlená kniha', ['Karla Fílová'], 2021, 'https://g/1', [Isbn1]),
+		new CatalogHit('vol2', 'Vymyšlená kniha', ['Petr Jiný'], 2022, 'https://g/2', [Isbn2]),
+	]]);
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://g/1', 'https://g/2']), []);
+	Assert::same([[CoverOrigin::Google, 'https://g/1', 'vol1', Isbn1, 2021]], summary($finder->find(7, 'Vymyšlená kniha', 'Karla Fialová', [])));
+	Assert::same([['Vymyšlená kniha', 'Karla Fialová'], ['Vymyšlená kniha', null]], $catalog->searches);
+});
+
+test('main part of the title searched when the full title finds nothing', function (): void {
+	$catalog = new FakeCatalog([], [], ['Udělej to jinak|' => [new CatalogHit('vol1', 'Udělej to jinak. A ještě ... jinak!', ['Lea Kos'], 2021, null, [Isbn1])]]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1'])];
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://d/1']), $lookups);
+	Assert::same([[CoverOrigin::Dobrovsky, 'https://d/1', null, Isbn1, 2021]], summary($finder->find(7, 'Udělej to jinak. A ještě jinak.', null, [])));
+	Assert::same([['Udělej to jinak. A ještě jinak.', null], ['Udělej to jinak', null]], $catalog->searches);
+});
+
+test('single word title without author is not guessed', function (): void {
+	$catalog = new FakeCatalog([new CatalogHit('vol1', 'Ticho', ['Eva Kos'], 2020, 'https://g/1', [Isbn1])]);
+	$library = new FakeLibrary([new Edition(Isbn2, 2025)]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn2 => 'https://d/2'])];
+	[$finder] = finder($catalog, $library, server(['https://g/1', 'https://d/2']), $lookups);
+	Assert::same([], $finder->find(7, 'Ticho', null, []));
+	Assert::same([], $lookups[0]->requests);
+});
+
+test('search summary is logged', function (): void {
+	$catalog = new FakeCatalog([new CatalogHit('vol1', 'Vymyšlená kniha', ['Jan Novák'], 2020, 'https://g/thumb1', [Isbn1])]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1'])];
+	[$finder, $logger] = finder($catalog, new FakeLibrary, server(['https://g/thumb1', 'https://d/1']), $lookups);
+	$finder->find(7, 'Vymyšlená kniha', 'Jan Novák', []);
+	Assert::same(['info: Obálky pro knihu 7: výsledky Google 1, ISBN 9788000000008, nalezeno google 1, dobrovsky 1.'], $logger->lines);
+});
+
+test('fallback search and empty result are logged', function (): void {
+	[$finder, $logger] = finder(new FakeCatalog, new FakeLibrary, new FakeImageServer, []);
+	$finder->find(7, 'Vymyšlená kniha', 'Jan Novák', []);
+	Assert::same(['info: Obálky pro knihu 7: výsledky Google 0 bez autora, ISBN žádné, nalezeno nic.'], $logger->lines);
 });

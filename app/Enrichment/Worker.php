@@ -27,6 +27,7 @@ final class Worker
 		$processed = 0;
 		while (($job = $this->queue->claimNext()) !== null) {
 			$processed++;
+			$this->logger->log(sprintf('Úloha %s pro knihu %d, pokus %d.', $job->kind->value, $job->bookId, $job->attempts + 1), ILogger::INFO);
 			if ($job->kind === JobKind::FindCovers) {
 				$this->findCovers($job);
 
@@ -36,6 +37,7 @@ final class Worker
 			try {
 				$this->enricher->process($job);
 				$this->queue->complete($job);
+				$this->logger->log(sprintf('Doplnění knihy %d hotovo.', $job->bookId), ILogger::INFO);
 			} catch (RetryableEnrichmentException $e) {
 				$this->logger->log(sprintf('Doplnění knihy %d, pokus %d: %s', $job->bookId, $job->attempts + 1, $e->getMessage()), ILogger::WARNING);
 				if (!$this->queue->retryLater($job, $e->getMessage())) {
@@ -60,8 +62,9 @@ final class Worker
 	private function findCovers(Job $job): void
 	{
 		try {
-			$this->covers->refresh($job->bookId, $job);
+			$origin = $this->covers->refresh($job->bookId, $job);
 			$this->queue->complete($job);
+			$this->logger->log(sprintf('Obálky pro knihu %d: %s.', $job->bookId, $origin !== null ? 'vybraná obálka ' . $origin->value : 'bez obálky'), ILogger::INFO);
 		} catch (Throwable $e) {
 			$this->logger->log(sprintf('Obálky pro knihu %d selhaly: %s: %s', $job->bookId, $e::class, $e->getMessage()), ILogger::EXCEPTION);
 			if ($this->queue->abandon($job, $e::class) && $this->books->get($job->bookId)->status === EnrichmentStatus::Pending) {

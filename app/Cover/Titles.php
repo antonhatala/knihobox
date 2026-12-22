@@ -8,20 +8,29 @@ use Nette\Utils\Strings;
 
 final class Titles
 {
-	public static function same(string $a, string $b): bool
+	public static function main(string $title): string
 	{
-		$left = self::fold($a);
+		$title = trim(explode(':', $title, 2)[0]);
+		if (preg_match_all('/[.!?](?=\s|$)/u', $title, $matches, PREG_OFFSET_CAPTURE) > 0) {
+			foreach ($matches[0] as [, $offset]) {
+				$part = trim(substr($title, 0, $offset));
+				if (count(preg_split('/\s+/u', $part) ?: []) >= 2) {
+					return $part;
+				}
+			}
+		}
 
-		return $left !== '' && $left === self::fold($b);
+		return $title;
 	}
 
-	public static function beforeColon(string $title): string
+	public static function matches(string $catalogTitle, string $wanted): bool
 	{
-		return trim(explode(':', $title, 2)[0]);
-	}
+		$catalog = Strings::webalize(self::main($catalogTitle));
+		$mine = Strings::webalize(self::main($wanted));
+		if ($catalog === '') {
+			return false;
+		}
 
-	private static function fold(string $title): string
-	{
-		return Strings::webalize(self::beforeColon($title));
+		return $catalog === $mine || (str_contains($catalog, '-') && str_starts_with($mine, $catalog . '-'));
 	}
 }

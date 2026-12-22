@@ -52,7 +52,7 @@ function workerWith(FakeRecognizer $recognizer, ?FakeCatalog $catalog = null, ar
 	$enricher = new Enricher($db, $books, new CategoryRepository($db, $clock), $recognizer, $catalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock), $queue, $logger);
 	$files = new CoverFiles(sys_get_temp_dir() . '/knihobox-worker-' . bin2hex(random_bytes(6)), new FakeImageServer(['https://d/1' => FakeImageServer::cover('https://d/1')]));
 	$finder = new CoverFinder($catalog, new FakeLibrary([new Edition(CoverIsbn, 2014)]), $files, $logger, $lookups);
-	$covers = new CoverRefresher($db, $books, new CoverCandidateRepository($db), $finder, $queue);
+	$covers = new CoverRefresher($db, $books, new CoverCandidateRepository($db), $finder, $queue, $files);
 
 	return [new Worker($queue, $enricher, $covers, $books, $logger), $books, $queue, $clock, $db, $logger];
 }
@@ -91,8 +91,8 @@ test('unexpected error is logged and retried', function (): void {
 	Assert::same(1, $worker->runOnce());
 	Assert::same(EnrichmentStatus::Pending, $books->get($id)->status);
 	Assert::same(1, $db->fetchField('SELECT attempts FROM job'));
-	Assert::count(1, $logger->lines);
-	Assert::contains('chyba v kódu', $logger->lines[0]);
+	Assert::count(1, $logger->problems());
+	Assert::contains('chyba v kódu', $logger->problems()[0]);
 });
 
 test('run once is idempotent after done', function (): void {
@@ -152,10 +152,10 @@ test('catalog failure keeps what Claude recognized', function (): void {
 	Assert::notNull($book->categoryId);
 	Assert::same(\App\Book\CoverSource::None, $book->coverSource);
 	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
-	Assert::count(2, $logger->lines);
-	Assert::contains("Katalog pro knihu {$id}", $logger->lines[0]);
-	Assert::contains('HTTP 403', $logger->lines[0]);
-	Assert::contains("Obálky pro knihu {$id}: Google Books: HTTP 403", $logger->lines[1]);
+	Assert::count(2, $logger->problems());
+	Assert::contains("Katalog pro knihu {$id}", $logger->problems()[0]);
+	Assert::contains('HTTP 403', $logger->problems()[0]);
+	Assert::contains("Obálky pro knihu {$id}: Google Books: HTTP 403", $logger->problems()[1]);
 });
 
 test('failures are logged', function (): void {
@@ -163,16 +163,16 @@ test('failures are logged', function (): void {
 	$id = Fixtures::readBook($books);
 	$queue->enqueue($id, JobKind::EnrichText);
 	$worker->runOnce();
-	Assert::count(1, $logger->lines);
-	Assert::contains("Doplnění knihy {$id}, pokus 1: Claude: HTTP 529", $logger->lines[0]);
-	Assert::contains('warning', $logger->lines[0]);
+	Assert::count(1, $logger->problems());
+	Assert::contains("Doplnění knihy {$id}, pokus 1: Claude: HTTP 529", $logger->problems()[0]);
+	Assert::contains('warning', $logger->problems()[0]);
 
 	[$worker, $books, $queue, , , $logger] = workerWith(new FakeRecognizer(new PermanentEnrichmentException('Obálku nejde přečíst.')));
 	$id = Fixtures::readBook($books);
 	$queue->enqueue($id, JobKind::EnrichText);
 	$worker->runOnce();
-	Assert::count(1, $logger->lines);
-	Assert::contains("Doplnění knihy {$id} se nepodařilo: Obálku nejde přečíst.", $logger->lines[0]);
+	Assert::count(1, $logger->problems());
+	Assert::contains("Doplnění knihy {$id} se nepodařilo: Obálku nejde přečíst.", $logger->problems()[0]);
 });
 
 test('recognition then covers', function (): void {
@@ -195,6 +195,18 @@ test('cover search failure still finishes the book', function (): void {
 	$worker->runOnce();
 	Assert::same(EnrichmentStatus::Done, $books->get($id)->status);
 	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
-	Assert::count(1, $logger->lines);
-	Assert::contains("Obálky pro knihu {$id} selhaly: LogicException: chyba v kódu", $logger->lines[0]);
+	Assert::count(1, $logger->problems());
+	Assert::contains("Obálky pro knihu {$id} selhaly: LogicException: chyba v kódu", $logger->problems()[0]);
+});
+
+test('activity is logged', function (): void {
+	$lookup = new FakeIsbnLookup(CoverOrigin::Dobrovsky, [CoverIsbn => 'https://d/1']);
+	[$worker, $books, $queue, , , $logger] = workerWith(FakeRecognizer::book('Malý princ', 'Román', 'Antoine de Saint-Exupéry'), null, [$lookup]);
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$queue->enqueue($id, JobKind::EnrichText);
+	$worker->runOnce();
+	Assert::contains("info: Úloha enrich_text pro knihu {$id}, pokus 1.", $logger->lines);
+	Assert::contains("info: Doplnění knihy {$id} hotovo.", $logger->lines);
+	Assert::contains("info: Úloha find_covers pro knihu {$id}, pokus 1.", $logger->lines);
+	Assert::contains("info: Obálky pro knihu {$id}: vybraná obálka dobrovsky.", $logger->lines);
 });

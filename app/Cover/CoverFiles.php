@@ -15,13 +15,13 @@ final class CoverFiles
 {
 	public const int MaxBytes = 5 * 1024 * 1024;
 
-	public const array GooglePlaceholders = ['0de4383ebad0adad5eeb8975cd796657', 'a64fa89d7ebc97075c1d363fc5fea71f'];
+	public const array Placeholders = ['0de4383ebad0adad5eeb8975cd796657', 'a64fa89d7ebc97075c1d363fc5fea71f', '2d08f1918bbe640c1e72976045429f1a'];
 
 	private const int MaxRedirects = 3;
 
 	private const int MinWidth = 100;
 
-	private const float MinRatio = 1.1;
+	private const float MinRatio = 0.9;
 
 	private const float MaxRatio = 2.0;
 
@@ -31,7 +31,7 @@ final class CoverFiles
 	public function __construct(
 		private readonly string $baseDir,
 		private readonly ClientInterface $http,
-		private readonly array $rejectedMd5 = self::GooglePlaceholders,
+		private readonly array $rejectedMd5 = self::Placeholders,
 	) {
 	}
 
@@ -70,6 +70,11 @@ final class CoverFiles
 		}
 
 		return rtrim($this->baseDir, '/') . '/' . $relative;
+	}
+
+	public function isPlaceholder(string $relative): bool
+	{
+		return $this->exists($relative) && in_array(md5_file($this->absolutePath($relative)), $this->rejectedMd5, true);
 	}
 
 	public function exists(string $relative): bool
