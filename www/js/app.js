@@ -175,3 +175,19 @@ document.querySelectorAll('img.cover').forEach((img) => {
 		coverFailed(img);
 	}
 });
+
+document.addEventListener('change', (event) => {
+	const select = event.target.closest('[data-year-picker] select');
+	if (!select) {
+		return;
+	}
+	if (select.value === '') {
+		window.location.href = select.form.action;
+		return;
+	}
+	select.form.requestSubmit();
+});
+
+document.querySelectorAll('[data-scroll-end]').forEach((element) => {
+	element.scrollLeft = element.scrollWidth;
+});

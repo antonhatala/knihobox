@@ -1,3 +1,52 @@
 {block content}
-<h1 class="font-serif text-[2rem] font-extrabold">Statistiky</h1>
-{/block}
+<h1 class="font-serif text-[1.75rem] font-bold leading-tight">Statistiky</h1>
+
+<section class="mt-4">
+	<p class="flex items-baseline gap-2.5"><span class="stats-total">{$stats->total}</span><span class="font-semibold">knih celkem</span></p>
+	<p n:if="$stats->firstYear !== null" class="mt-1 text-[0.8125rem] text-muted">od roku {$stats->firstYear}, průměrně {$stats->averagePerYear|books} za rok</p>
+</section>
+
+{if $stats->total === 0}
+	<div class="stats-card mt-5 items-center py-14 text-[0.8125rem] text-muted">Zatím žádná kniha</div>
+{else}
+	<section class="stats-card mt-5">
+		<div class="flex items-center justify-between gap-3">
+			<p class="stats-label">Co nejradši čtu</p>
+			<form method="get" action="{plink Stats:default}" class="year-picker" data-year-picker>
+				<select name="year" aria-label="Rok" class="year-select">
+					<option value="">Celkem</option>
+					<option n:foreach="$stats->availableYears as $availableYear" value="{$availableYear}" n:attr="selected => $availableYear === $stats->selectedYear">{$availableYear}</option>
+				</select>
+				{include icon, name: chevronDown, class: 'year-select-icon'}
+			</form>
+		</div>
+		{if $stats->top === []}
+			<p class="mt-3 text-[0.8125rem] text-muted">Bez kategorie</p>
+		{else}
+			<h2 class="stats-heading">{if $stats->selectedYear !== null}V roce {$stats->selectedYear} nejčastěji {$stats->top[0]->phrase}{else}Nejčastěji čteš {$stats->top[0]->phrase}{/if}</h2>
+			<ul class="mt-4 flex flex-col gap-3">
+				<li n:foreach="$stats->top as $position => $item" class="category-bar-row">
+					<span class="flex min-w-0 items-center gap-2">
+						<span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {$item->color|cssColor|noescape}"></span>
+						<span class="truncate text-[0.8125rem] font-medium">{$item->name}</span>
+					</span>
+					<span class="category-bar-track"><span n:class="category-bar, $position === 0 ? category-bar-top" style="width: {round($item->count / $maxCategory * 100)}%"></span></span>
+					<span class="text-right text-[0.8125rem] font-semibold">{$item->count}</span>
+				</li>
+			</ul>
+			<p n:if="$stats->rest !== []" class="mt-4 text-xs text-muted">Další: {foreach $stats->rest as $item}{$item->name} {$item->count}{sep}, {/sep}{/foreach}</p>
+		{/if}
+	</section>
+
+	<section class="stats-card mt-4">
+		<p class="stats-label">Kolik čtu po letech</p>
+		<h2 class="stats-heading">Nejvíc knih v roce {$stats->bestYear}</h2>
+		<div class="year-chart" data-scroll-end>
+			<div n:foreach="$stats->years as $yearCount" class="year-column">
+				<span class="text-[0.8125rem] font-semibold">{$yearCount->count}</span>
+				<span n:class="year-bar, $yearCount->year === $stats->bestYear ? year-bar-best, $yearCount->current ? year-bar-current" data-year="{$yearCount->year}" style="height: {$yearCount->count > 0 ? max(4, (int) round($yearCount->count / $maxYear * 96)) : 0}px"></span>
+				<span n:class="year-label, $yearCount->year === $stats->bestYear ? year-label-best">{$yearCount->year}<span n:if="$yearCount->current" class="text-[0.6875rem] font-normal">zatím</span></span>
+			</div>
+		</div>
+	</section>
+{/if}
