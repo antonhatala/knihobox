@@ -135,3 +135,14 @@ test('nothing found gives empty list', function (): void {
 	[$finder] = finder(new FakeCatalog, new FakeLibrary, new FakeImageServer);
 	Assert::same([], $finder->find(7, 'Vymyšlená kniha', null, []));
 });
+
+test('isbns only from google hits with the same title', function (): void {
+	$catalog = new FakeCatalog([
+		new CatalogHit('vol1', 'Vymyšlená kniha: román', [], 2020, null, [Isbn1]),
+		new CatalogHit('vol2', 'Vymyšlená kniha 2', [], 2022, null, [Isbn2]),
+	]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1', Isbn2 => 'https://d/2'])];
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://d/1', 'https://d/2']), $lookups);
+	Assert::same([[CoverOrigin::Dobrovsky, 'https://d/1', null, Isbn1, 2020]], summary($finder->find(7, 'Vymyšlená kniha', null, [])));
+	Assert::same([Isbn1], $lookups[0]->requests);
+});

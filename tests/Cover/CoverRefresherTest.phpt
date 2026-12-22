@@ -44,11 +44,14 @@ final class RefresherWorld
 
 	public FakeIsbnLookup $lookup;
 
+	public FakeCatalog $catalog;
+
 	public CoverRefresher $refresher;
 
-	/** @param array<int|string, string> $byIsbn */
-	public function __construct(array $byIsbn = [Isbn1 => 'https://d/1'])
+	/** @param array<int|string, string>|\Throwable $byIsbn */
+	public function __construct(array|\Throwable $byIsbn = [Isbn1 => 'https://d/1'], ?FakeCatalog $catalog = null)
 	{
+		$this->catalog = $catalog ?? new FakeCatalog;
 		$this->db = TestDatabase::create();
 		$clock = new FakeClock;
 		$this->books = new BookRepository($this->db, $clock);
@@ -57,11 +60,12 @@ final class RefresherWorld
 		$this->lookup = new FakeIsbnLookup(CoverOrigin::Dobrovsky, $byIsbn);
 		$server = new FakeImageServer([
 			'https://d/1' => FakeImageServer::cover('https://d/1'),
+			'https://d/2' => FakeImageServer::cover('https://d/2'),
 			'https://g/1' => FakeImageServer::cover('https://g/1'),
 			'https://g/2' => FakeImageServer::cover('https://g/2'),
 		]);
 		$files = new CoverFiles(sys_get_temp_dir() . '/knihobox-refresher-' . bin2hex(random_bytes(6)), $server);
-		$finder = new CoverFinder(new FakeCatalog, new FakeLibrary([new Edition(Isbn1, 2014)]), $files, new MemoryLogger, [$this->lookup]);
+		$finder = new CoverFinder($this->catalog, new FakeLibrary([new Edition(Isbn1, 2014)]), $files, new MemoryLogger, [$this->lookup]);
 		$this->refresher = new CoverRefresher($this->db, $this->books, $this->covers, $finder, $this->queue);
 	}
 }
@@ -107,7 +111,7 @@ test('chosen volume stays chosen', function (): void {
 		['url' => 'https://g/1', 'volumeId' => 'vol1', 'publishedYear' => 2001],
 		['url' => 'https://g/2', 'volumeId' => 'vol2', 'publishedYear' => 2008],
 	]);
-	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[1]->id)->lock(LockableField::Cover));
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[1]->id)->status(EnrichmentStatus::Done)->lock(LockableField::Cover));
 	Assert::same(CoverOrigin::Google, $world->refresher->refresh($id));
 	$book = $world->books->get($id);
 	$chosen = $world->covers->find($book->coverCandidateId ?? 0) ?? throw new LogicException('missing');
@@ -146,4 +150,38 @@ test('stale job changes nothing', function (): void {
 	Assert::same(CoverSource::None, $world->books->get($id)->coverSource);
 	Assert::same(EnrichmentStatus::Pending, $world->books->get($id)->status);
 	Assert::same('enrich_text', Row::string($world->db->fetchField('SELECT kind FROM job')));
+});
+
+test('title change drops old volumes', function (): void {
+	$world = new RefresherWorld;
+	$id = Fixtures::readBook($world->books, 'Stará kniha');
+	$old = $world->covers->replace($id, [['url' => 'https://g/1', 'volumeId' => 'volA', 'publishedYear' => null, 'filePath' => str_repeat('a', 32) . '.png']]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->title('Nová kniha')->status(EnrichmentStatus::Pending));
+	Assert::same(CoverOrigin::Dobrovsky, $world->refresher->refresh($id));
+	Assert::same([], $world->catalog->largeCoverRequests);
+	Assert::same([null], array_map(static fn($candidate) => $candidate->volumeId, $world->covers->forBook($id)));
+});
+
+test('locked shop cover survives when it is not found again', function (): void {
+	$world = new RefresherWorld([Isbn1 => 'https://d/2']);
+	$id = Fixtures::readBook($world->books);
+	$file = str_repeat('b', 32) . '.png';
+	$old = $world->covers->replace($id, [['url' => 'https://d/1', 'volumeId' => null, 'publishedYear' => 2014, 'source' => CoverOrigin::Dobrovsky, 'isbn' => Isbn1, 'filePath' => $file]]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->status(EnrichmentStatus::Done)->lock(LockableField::Cover));
+	Assert::same(CoverOrigin::Dobrovsky, $world->refresher->refresh($id));
+	$book = $world->books->get($id);
+	$chosen = $world->covers->find($book->coverCandidateId ?? 0) ?? throw new LogicException('missing');
+	Assert::same('https://d/1', $chosen->url);
+	Assert::same($file, $chosen->filePath);
+	Assert::count(2, $world->covers->forBook($id));
+});
+
+test('nothing found keeps stored covers of a finished book', function (): void {
+	$world = new RefresherWorld(new \App\Cover\CoverLookupFailed('Dobrovský: HTTP 503'));
+	$id = Fixtures::readBook($world->books);
+	$old = $world->covers->replace($id, [['url' => 'https://d/1', 'volumeId' => null, 'publishedYear' => 2014, 'source' => CoverOrigin::Dobrovsky, 'filePath' => str_repeat('c', 32) . '.png']]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->status(EnrichmentStatus::Done));
+	$world->refresher->refresh($id);
+	Assert::same([$old[0]->id], array_map(static fn($candidate) => $candidate->id, $world->covers->forBook($id)));
+	Assert::same($old[0]->id, $world->books->get($id)->coverCandidateId);
 });

@@ -108,6 +108,10 @@ final class CoverFinder
 		}
 
 		foreach ($hits as $hit) {
+			if (!Titles::same($hit->title, $title)) {
+				continue;
+			}
+
 			foreach ($hit->isbns as $isbn) {
 				$editions[$isbn] ??= new Edition($isbn, $hit->publishedYear);
 			}

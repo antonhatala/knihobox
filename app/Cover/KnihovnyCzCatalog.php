@@ -6,7 +6,6 @@ namespace App\Cover;
 
 use GuzzleHttp\Psr7\Request;
 use JsonException;
-use Nette\Utils\Strings;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 
@@ -24,10 +23,9 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 	public function editions(string $title, ?string $author): array
 	{
 		$records = $this->records($title, $author);
-		$wanted = self::fold($title);
 		$matching = [];
 		foreach ($records as $index => $record) {
-			if (!is_array($record) || !is_string($record['title'] ?? null) || self::fold($record['title']) !== $wanted) {
+			if (!is_array($record) || !is_string($record['title'] ?? null) || !Titles::same($record['title'], $title)) {
 				continue;
 			}
 
@@ -62,7 +60,7 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 	/** @return array<mixed> */
 	private function records(string $title, ?string $author): array
 	{
-		$lookfor = 'title:(' . self::clean(self::beforeColon($title)) . ')';
+		$lookfor = 'title:(' . self::clean(Titles::beforeColon($title)) . ')';
 		$surname = self::surname($author);
 		if ($surname !== null) {
 			$lookfor .= ' AND author:(' . $surname . ')';
@@ -93,16 +91,6 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 		}
 
 		return is_array($data) && is_array($data['records'] ?? null) ? $data['records'] : [];
-	}
-
-	private static function fold(string $title): string
-	{
-		return Strings::webalize(self::beforeColon($title));
-	}
-
-	private static function beforeColon(string $title): string
-	{
-		return trim(explode(':', $title, 2)[0]);
 	}
 
 	private static function clean(string $value): string

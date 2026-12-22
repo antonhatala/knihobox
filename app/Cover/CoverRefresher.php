@@ -28,8 +28,13 @@ final class CoverRefresher
 	public function refresh(int $bookId, ?Job $job = null): ?CoverOrigin
 	{
 		$book = $this->books->get($bookId);
+		$carried = array_values(array_filter(
+			$this->covers->forBook($bookId),
+			static fn(CoverCandidate $candidate): bool => self::isLockedChoice($book, $candidate)
+				|| ($candidate->filePath === null && $book->status !== EnrichmentStatus::Pending),
+		));
 		$found = $book->title !== null
-			? $this->finder->find($bookId, $book->title, $book->author, $this->covers->forBook($bookId))
+			? $this->finder->find($bookId, $book->title, $book->author, $carried)
 			: [];
 
 		return $this->db->transaction(function () use ($bookId, $job, $found): ?CoverOrigin {
@@ -39,15 +44,30 @@ final class CoverRefresher
 
 			$book = $this->books->get($bookId);
 			$previous = $book->coverCandidateId !== null ? $this->covers->find($book->coverCandidateId) : null;
-			$saved = $this->covers->replace($bookId, array_map(static fn(FoundCover $cover): array => [
+			if ($found === [] && $book->status !== EnrichmentStatus::Pending) {
+				return $book->coverSource === CoverSource::Candidate ? $previous?->source : null;
+			}
+
+			$items = array_map(static fn(FoundCover $cover): array => [
 				'url' => $cover->url,
 				'volumeId' => $cover->volumeId,
 				'publishedYear' => $cover->publishedYear,
 				'source' => $cover->source,
 				'isbn' => $cover->isbn,
 				'filePath' => $cover->filePath,
-			], $found));
+			], $found);
+			if ($previous !== null && $previous->filePath !== null && self::isLockedChoice($book, $previous) && self::matching($previous, $found) === null) {
+				array_unshift($items, [
+					'url' => $previous->url,
+					'volumeId' => $previous->volumeId,
+					'publishedYear' => $previous->publishedYear,
+					'source' => $previous->source,
+					'isbn' => $previous->isbn,
+					'filePath' => $previous->filePath,
+				]);
+			}
 
+			$saved = $this->covers->replace($bookId, array_slice($items, 0, CoverFinder::MaxCovers));
 			$update = new BookUpdate;
 			$chosen = self::choose($book, $previous, $saved);
 			if ($chosen !== null) {
@@ -73,15 +93,37 @@ final class CoverRefresher
 			return null;
 		}
 
-		if ($book->isLocked(LockableField::Cover) && $book->coverSource === CoverSource::Candidate && $previous !== null) {
-			foreach ($saved as $candidate) {
-				if (($previous->volumeId !== null && $candidate->volumeId === $previous->volumeId) || $candidate->url === $previous->url) {
-					return $candidate;
-				}
+		if ($previous !== null && self::isLockedChoice($book, $previous)) {
+			$same = self::matching($previous, $saved);
+			if ($same !== null) {
+				return $same;
 			}
 		}
 
 		return $saved[0] ?? null;
+	}
+
+	/**
+	 * @template T of CoverCandidate|FoundCover
+	 * @param list<T> $covers
+	 * @return T|null
+	 */
+	private static function matching(CoverCandidate $previous, array $covers): CoverCandidate|FoundCover|null
+	{
+		foreach ($covers as $cover) {
+			if (($previous->volumeId !== null && $cover->volumeId === $previous->volumeId)
+				|| $cover->url === $previous->url
+				|| ($previous->filePath !== null && $cover->filePath === $previous->filePath)) {
+				return $cover;
+			}
+		}
+
+		return null;
+	}
+
+	private static function isLockedChoice(Book $book, CoverCandidate $candidate): bool
+	{
+		return $book->isLocked(LockableField::Cover) && $book->coverSource === CoverSource::Candidate && $book->coverCandidateId === $candidate->id;
 	}
 
 	private static function keepsPhoto(Book $book): bool

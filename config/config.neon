@@ -81,7 +81,7 @@ services:
 	bookCatalog: App\Enrichment\GoogleBooksCatalog(@googleHttp, %googleBooksApiKey%)
 	coverHttp:
 		type: GuzzleHttp\Client
-		create: GuzzleHttp\Client([timeout: 15, connect_timeout: 5, headers: [User-Agent: Knihobox/1.0]])
+		create: App\Cover\CoverHttpClientFactory::create()
 		autowired: false
 	- App\Cover\CoverFiles(%rootDir%/var/covers, @coverHttp)
 	- App\Cover\KnihovnyCzCatalog(@coverHttp)
