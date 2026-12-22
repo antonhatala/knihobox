@@ -1,7 +1,59 @@
+{import '../_cover.latte'}
 {block content}
-<h1 class="font-serif text-xl font-extrabold">Knihobox</h1>
-<div class="empty-state">
-	<p class="font-serif text-xl font-bold">Zatím žádná kniha</p>
-	<button type="button" class="btn-primary w-auto" data-add-open>{include icon, name: plus, class: 'h-5 w-5'}Přidat knihu</button>
-</div>
+<header class="pb-1">
+	<p class="font-serif text-[1.375rem] font-bold leading-tight">Knihobox</p>
+</header>
+
+{if $years === []}
+	<div class="empty-state">
+		<p class="font-serif text-xl font-bold">Zatím žádná kniha</p>
+		<button type="button" class="btn-primary w-auto" data-add-open>{include icon, name: plus, class: 'h-5 w-5'}Přidat knihu</button>
+	</div>
+{else}
+	<section n:foreach="$years as $year" class="timeline-year" data-year="{$year->year}">
+		<div class="flex items-end gap-3 pt-1.5">
+			<h2 class="timeline-year-number">{$year->year}</h2>
+			<p class="pb-1.5 text-[0.9375rem] font-medium text-muted">{$year->count|books}</p>
+		</div>
+		<ol class="timeline">
+			<li n:foreach="$year->books as $book" class="timeline-row" data-book-id="{$book->id}">
+				{var $category = $book->categoryId !== null ? ($categories[$book->categoryId] ?? null) : null}
+				{var $pending = $book->status === App\Book\EnrichmentStatus::Pending}
+				{var $failed = $book->status === App\Book\EnrichmentStatus::Failed}
+				{var $label = timelineLabel($book->readDate)}
+				<div class="timeline-date">{if $label['month'] !== null}<span n:class="timeline-month, $label['month'] === 'DNES' ? text-accent">{$label['month']}</span>{/if}{if $label['day'] !== null}<span class="timeline-day">{$label['day']}</span>{/if}</div>
+				<span class="timeline-point">
+					{if $pending}
+						<span class="timeline-dot timeline-dot-pending"></span>
+					{else}
+						<span class="timeline-dot" style="background-color: {$category?->color|cssColor|noescape}"></span>
+					{/if}
+				</span>
+				{include cover, book: $book, category: $category, candidateUrl: $book->coverCandidateId !== null ? ($coverUrls[$book->coverCandidateId] ?? null) : null}
+				<div class="flex min-w-0 flex-1 flex-col gap-[3px]">
+					{if $pending && $book->title === null}
+						<p class="text-[0.9375rem] font-semibold">Doplňuje se…</p>
+						<p class="text-[0.8125rem] text-muted">AI čte obálku</p>
+					{elseif $failed && $book->title === null}
+						<p class="timeline-title">Neznámá kniha</p>
+						<p class="text-[0.8125rem] text-muted">Obálku se nepodařilo přečíst</p>
+					{else}
+						<p class="timeline-title">{$book->title}</p>
+						<p n:if="$book->author !== null" class="truncate text-[0.8125rem] text-muted">{$book->author}</p>
+						{if $pending}
+							<p class="text-[0.8125rem] font-medium text-muted">Doplňuje se…</p>
+						{else}
+							<p class="flex items-center gap-1.5 text-xs font-medium">
+								<span class="h-2 w-2 shrink-0 rounded-full" style="background-color: {$category?->color|cssColor|noescape}"></span>
+								<span class="truncate">{$category?->name ?? 'Bez kategorie'}</span>
+							</p>
+						{/if}
+					{/if}
+					<span n:if="$book->unfinished" class="tag mt-1">Nedočteno</span>
+					<a n:if="$failed" n:href="Book:edit $book->id" class="btn-pill mt-1.5 self-start">Doplnit</a>
+				</div>
+			</li>
+		</ol>
+	</section>
+{/if}
 {/block}

@@ -23,6 +23,25 @@ final class CoverCandidateRepository
 		);
 	}
 
+	/**
+	 * @param list<int> $ids
+	 * @return array<int, string>
+	 */
+	public function urlsByIds(array $ids): array
+	{
+		if ($ids === []) {
+			return [];
+		}
+
+		$placeholders = implode(', ', array_fill(0, count($ids), '?'));
+		$urls = [];
+		foreach ($this->db->fetchAll("SELECT id, url FROM cover_candidate WHERE id IN ($placeholders)", $ids) as $row) {
+			$urls[Row::int($row['id'])] = Row::string($row['url']);
+		}
+
+		return $urls;
+	}
+
 	public function find(int $id): ?CoverCandidate
 	{
 		$row = $this->db->fetch('SELECT * FROM cover_candidate WHERE id = ?', [$id]);

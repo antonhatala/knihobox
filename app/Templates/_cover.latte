@@ -1,0 +1,15 @@
+{define cover, App\Book\Book $book, ?App\Category\Category $category, ?string $candidateUrl, string $size = 'sm'}
+{if $candidateUrl !== null}
+	<img src="{$candidateUrl}" alt="" loading="lazy" referrerpolicy="no-referrer" class="cover cover-{$size}">
+{elseif $book->status === App\Book\EnrichmentStatus::Pending && $book->source === App\Book\BookSource::Photo}
+	<span class="cover cover-{$size} cover-pending">{include icon, name: camera, class: 'h-5 w-5'}</span>
+{elseif $book->title === null}
+	<span class="cover cover-{$size} cover-pending">{include icon, name: image, class: 'h-5 w-5'}</span>
+{else}
+	{var $bg = $book->status === App\Book\EnrichmentStatus::Pending ? '#ECEAE6' : ($category?->color ?? '#D6D3D1')}
+	<span class="cover cover-{$size} cover-fallback" style="background-color: {$bg|cssColor|noescape}; color: {$bg|inkOn|noescape}">
+		<span class="cover-title">{$book->title}</span>
+		<span n:if="$book->author !== null" class="cover-author">{$book->author}</span>
+	</span>
+{/if}
+{/define}

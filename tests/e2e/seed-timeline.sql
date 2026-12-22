@@ -1,0 +1,10 @@
+INSERT INTO book (id, profile, list, title, author, category_id, read_on, read_precision, unfinished, status, source, photo_path, cover_source, cover_candidate_id, locked_fields, created_at, updated_at) VALUES
+(101, 'anton', 'read', 'Saturnin', 'Zdeněk Jirotka', (SELECT id FROM category WHERE slug = 'roman'), '2026-11-12', 'day', 0, 'done', 'manual', NULL, 'none', NULL, '[]', '2026-11-12T10:00:00+01:00', '2026-11-12T10:00:00+01:00'),
+(102, 'anton', 'read', 'Zmizelá', 'Gillian Flynn', (SELECT id FROM category WHERE slug = 'detektivka-a-thriller'), '2026-09-01', 'month', 0, 'done', 'manual', NULL, 'none', NULL, '[]', '2026-09-01T10:00:00+02:00', '2026-09-01T10:00:00+02:00'),
+(103, 'anton', 'read', 'Kafka na pobřeží', 'Haruki Murakami', (SELECT id FROM category WHERE slug = 'roman'), '2026-10-05', 'day', 1, 'done', 'manual', NULL, 'none', NULL, '[]', '2026-10-05T10:00:00+02:00', '2026-10-05T10:00:00+02:00'),
+(104, 'anton', 'read', 'Hobit', 'J. R. R. Tolkien', (SELECT id FROM category WHERE slug = 'fantasy'), '2025-11-08', 'day', 0, 'done', 'manual', NULL, 'none', NULL, '[]', '2025-11-08T10:00:00+01:00', '2025-11-08T10:00:00+01:00'),
+(105, 'anton', 'read', NULL, NULL, NULL, '2025-10-20', 'day', 0, 'pending', 'photo', 'photos/e2e-pending.jpg', 'photo', NULL, '[]', '2025-10-20T10:00:00+02:00', '2025-10-20T10:00:00+02:00'),
+(106, 'anton', 'read', 'Malý princ', 'Antoine de Saint-Exupéry', NULL, '2025-10-10', 'day', 0, 'pending', 'manual', NULL, 'none', NULL, '[]', '2025-10-10T10:00:00+02:00', '2025-10-10T10:00:00+02:00'),
+(107, 'anton', 'read', NULL, NULL, NULL, '2025-09-15', 'day', 0, 'failed', 'photo', 'photos/e2e-failed.jpg', 'photo', NULL, '[]', '2025-09-15T10:00:00+02:00', '2025-09-15T10:00:00+02:00'),
+(108, 'anton', 'read', 'Lovci knih', 'Petra Nováková', NULL, '2025-08-02', 'day', 0, 'failed', 'manual', NULL, 'none', NULL, '[]', '2025-08-02T10:00:00+02:00', '2025-08-02T10:00:00+02:00'),
+(109, 'anton', 'read', 'Bez data', 'Jan Vymyšlený', (SELECT id FROM category WHERE slug = 'spolecnost'), '2025-01-01', 'year', 0, 'done', 'import', NULL, 'none', NULL, '[]', '2025-01-01T10:00:00+01:00', '2025-01-01T10:00:00+01:00');

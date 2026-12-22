@@ -139,6 +139,108 @@
 		@apply bg-accent text-white;
 	}
 
+	.tag {
+		@apply inline-flex items-center self-start rounded-full bg-surface px-2.5 py-0.5 text-xs font-medium text-ink;
+	}
+
+	.cover {
+		@apply relative block shrink-0 overflow-hidden rounded-[3px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.08)];
+	}
+
+	.cover-sm {
+		@apply h-[84px] w-14;
+	}
+
+	.cover-md {
+		@apply aspect-[2/3] w-full;
+	}
+
+	.cover-lg {
+		@apply h-[240px] w-40;
+	}
+
+	.cover-pending {
+		@apply flex items-center justify-center bg-[#ECEAE6] text-muted;
+	}
+
+	.cover-fallback {
+		@apply flex flex-col justify-between p-1.5;
+	}
+
+	.cover-title {
+		@apply line-clamp-4 font-serif text-[0.5rem] leading-tight font-bold break-words;
+	}
+
+	.cover-author {
+		@apply line-clamp-1 text-[0.3125rem] leading-tight opacity-80;
+	}
+
+	.cover-md .cover-title {
+		@apply text-sm;
+	}
+
+	.cover-md .cover-author {
+		@apply text-[0.625rem];
+	}
+
+	.cover-md.cover-fallback,
+	.cover-lg.cover-fallback {
+		@apply p-3;
+	}
+
+	.cover-lg .cover-title {
+		@apply text-xl;
+	}
+
+	.cover-lg .cover-author {
+		@apply text-xs;
+	}
+
+	.timeline-year-number {
+		@apply font-serif text-[4.75rem] leading-[1.1] font-extrabold tracking-[-0.03em];
+	}
+
+	.timeline {
+		@apply relative flex flex-col gap-0.5 pt-1.5 pb-2.5;
+	}
+
+	.timeline::before {
+		content: "";
+		@apply absolute top-0 bottom-0 left-[65px] w-0.5 bg-[#E4E2DE];
+	}
+
+	.timeline-row {
+		@apply relative flex min-h-[100px] items-center gap-3 py-2;
+	}
+
+	.timeline-date {
+		@apply flex w-11 shrink-0 flex-col items-end;
+	}
+
+	.timeline-month {
+		@apply text-[0.6875rem] leading-[13px] font-semibold tracking-[0.06em] text-muted;
+	}
+
+	.timeline-day {
+		@apply font-serif text-[1.375rem] leading-[33px] font-bold;
+	}
+
+	.timeline-point {
+		@apply flex h-5 w-5 shrink-0 items-center justify-center;
+	}
+
+	.timeline-dot {
+		@apply block h-[17px] w-[17px] rounded-full border-[3px] border-white;
+	}
+
+	.timeline-dot-pending {
+		@apply h-3.5 w-3.5 border-[2.5px] border-accent bg-white;
+	}
+
+	.timeline-title {
+		@apply line-clamp-2 font-serif text-[1.0625rem] leading-tight font-semibold;
+	}
+
 	.profile-menu {
 		@apply fixed right-[max(1rem,calc(50vw-164px))] bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] left-auto top-auto w-56 overflow-hidden rounded-2xl bg-white p-1 shadow-[0_12px_32px_rgba(0,0,0,0.18)];
 	}

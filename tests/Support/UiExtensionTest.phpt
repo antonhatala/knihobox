@@ -26,3 +26,11 @@ test('invalid color falls back to neutral gray', function (): void {
 	Assert::same('<i style="color: #D6D3D1"></i>', render('<i style="color: {$c|cssColor|noescape}"></i>', 'red;background:url(x)'));
 	Assert::same('#D6D3D1', UiExtension::cssColor(null));
 });
+
+test('ink on dark colors is white, on light colors dark', function (): void {
+	Assert::same('#FFFFFF', UiExtension::inkOn('#264653'));
+	Assert::same('#FFFFFF', UiExtension::inkOn('#9B2226'));
+	Assert::same('#222222', UiExtension::inkOn('#E9C46A'));
+	Assert::same('#222222', UiExtension::inkOn('#D6D3D1'));
+	Assert::same('#222222', UiExtension::inkOn('nesmysl'));
+});
