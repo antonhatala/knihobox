@@ -15,9 +15,8 @@ use App\Wish\ReservationService;
 use App\Wish\WishShareRepository;
 use Nette\Application\Attributes\Requires;
 use Nette\Application\Responses\FileResponse;
-use Nette\Application\UI\Presenter;
 
-final class PublicWishPresenter extends Presenter
+final class PublicWishPresenter extends BasePresenter
 {
 	private const string VisitorCookie = 'kb_visitor';
 

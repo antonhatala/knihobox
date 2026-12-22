@@ -39,7 +39,6 @@ final class SignPresenter extends BasePresenter
 			->setRequired('Zadej heslo.')
 			->setHtmlAttribute('autocomplete', 'current-password');
 		$form->addSubmit('send', 'Pokračovat');
-		$form->addProtection('Vypršel časový limit, zkus to znovu.');
 		$form->onSuccess[] = function (Form $form): void {
 			$this->signInFormSucceeded($form);
 		};
