@@ -62,4 +62,5 @@ services:
 	- App\Book\TimelineBuilder
 	- App\Book\BookCreator
 	- App\Book\BookEditor
+	- App\Cover\PhotoStorage(%rootDir%/var/photos)
 	- App\Enrichment\JobQueue

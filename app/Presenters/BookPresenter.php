@@ -11,12 +11,21 @@ use App\Book\BookEditor;
 use App\Book\BookList;
 use App\Book\BookRepository;
 use App\Category\CategoryRepository;
+use App\Book\BookUpdate;
+use App\Book\CoverSource;
+use App\Book\DatePrecision;
+use App\Book\LockableField;
+use App\Book\ReadDate;
 use App\Cover\CoverCandidateRepository;
+use App\Cover\PhotoRejected;
+use App\Cover\PhotoStorage;
 use App\Forms\FormFactory;
 use App\Forms\ReadDateControls;
 use App\Support\Clock;
 use Nette\Application\Attributes\Requires;
 use Nette\Application\UI\Form;
+use Nette\Http\FileUpload;
+use Nette\Http\IResponse;
 
 final class BookPresenter extends SecuredPresenter
 {
@@ -30,6 +39,7 @@ final class BookPresenter extends SecuredPresenter
 		private readonly BookRepository $books,
 		private readonly CategoryRepository $categories,
 		private readonly CoverCandidateRepository $covers,
+		private readonly PhotoStorage $photos,
 		private readonly FormFactory $formFactory,
 		private readonly Clock $clock,
 	) {
@@ -83,7 +93,47 @@ final class BookPresenter extends SecuredPresenter
 	public function actionDelete(int $id): void
 	{
 		$book = $this->books->delete($id, $this->profile) ?? $this->error();
+		if ($book->photoPath !== null) {
+			$this->photos->delete($book->photoPath);
+		}
+
 		$this->redirect($book->list === BookList::Read ? 'Timeline:default' : 'Wish:default');
+	}
+
+	#[Requires(methods: 'POST', sameOrigin: true)]
+	public function actionUpload(): void
+	{
+		$value = $this->getHttpRequest()->getPost('list');
+		$list = (is_string($value) ? BookList::tryFrom($value) : null) ?? BookList::Read;
+		$path = $this->storeUploadedPhoto();
+		if ($path === null) {
+			$this->rejectPhoto($list === BookList::Read ? 'Timeline:default' : 'Wish:default');
+		}
+
+		$today = $this->clock->now();
+		$readDate = $list === BookList::Read
+			? ReadDate::fromParts(DatePrecision::Day, (int) $today->format('Y'), (int) $today->format('n'), (int) $today->format('j'))
+			: null;
+		$this->creator->addPhoto($this->profile, $list, $path, $readDate);
+		$this->finish($list === BookList::Read ? 'Timeline:default' : 'Wish:default');
+	}
+
+	#[Requires(methods: 'POST', sameOrigin: true)]
+	public function actionReplacePhoto(): void
+	{
+		$id = $this->getHttpRequest()->getPost('id');
+		$book = $this->loadBook(is_string($id) && ctype_digit($id) ? (int) $id : 0);
+		$path = $this->storeUploadedPhoto();
+		if ($path === null) {
+			$this->rejectPhoto('edit', ['id' => $book->id]);
+		}
+
+		$this->books->update($book->id, (new BookUpdate)->photo($path)->cover(CoverSource::Photo)->lock(LockableField::Cover));
+		if ($book->photoPath !== null) {
+			$this->photos->delete($book->photoPath);
+		}
+
+		$this->finish('detail', ['id' => $book->id]);
 	}
 
 	protected function createComponentAddForm(): Form
@@ -187,6 +237,43 @@ final class BookPresenter extends SecuredPresenter
 			$category === null || $category === '' ? null : (int) $category,
 			$values['unfinished'] ?? false,
 		];
+	}
+
+	private function storeUploadedPhoto(): ?string
+	{
+		$file = $this->getHttpRequest()->getFile('photo');
+		if (!$file instanceof FileUpload || !$file->isOk()) {
+			return null;
+		}
+
+		try {
+			return $this->photos->store($this->profile, $file->getTemporaryFile());
+		} catch (PhotoRejected) {
+			return null;
+		}
+	}
+
+	/** @param array<string, mixed> $args */
+	private function rejectPhoto(string $destination, array $args = []): never
+	{
+		$message = (new PhotoRejected)->getMessage();
+		if ($this->isAjax()) {
+			$this->getHttpResponse()->setCode(IResponse::S422_UnprocessableEntity);
+			$this->sendJson(['error' => $message]);
+		}
+
+		$this->flashMessage($message, 'error');
+		$this->redirect($destination, $args);
+	}
+
+	/** @param array<string, mixed> $args */
+	private function finish(string $destination, array $args = []): never
+	{
+		if ($this->isAjax()) {
+			$this->sendJson(['redirect' => $this->link($destination, $args)]);
+		}
+
+		$this->redirect($destination, $args);
 	}
 
 	private function loadBook(int $id): Book

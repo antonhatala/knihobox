@@ -2,7 +2,7 @@
 <dialog id="add-sheet" class="sheet" aria-labelledby="add-sheet-title" autofocus>
 	<div class="sheet-handle" aria-hidden="true"></div>
 	<h2 id="add-sheet-title" class="font-serif text-2xl font-extrabold">Přidat knihu</h2>
-	<form method="get" action="{link Book:add}" class="mt-4 flex flex-col gap-3" id="add-sheet-form">
+	<form method="get" action="{link Book:add}" class="mt-4 flex flex-col gap-3" id="add-sheet-form" data-upload-url="{link Book:upload}">
 		<fieldset class="segment">
 			<legend class="sr-only">Seznam</legend>
 			<label class="segment-option"><input type="radio" name="list" value="read" n:attr="checked => $activeNav !== 'wish'"><span>Přečtená</span></label>

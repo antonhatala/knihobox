@@ -411,6 +411,10 @@
 		@apply inline-flex h-12 w-full items-center justify-center rounded-xl border border-line bg-white text-base font-semibold text-ink;
 	}
 
+	.is-busy {
+		@apply pointer-events-none opacity-60;
+	}
+
 	.profile-menu {
 		@apply fixed right-[max(1rem,calc(50vw-164px))] bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] left-auto top-auto w-56 overflow-hidden rounded-2xl bg-white p-1 shadow-[0_12px_32px_rgba(0,0,0,0.18)];
 	}

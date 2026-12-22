@@ -71,3 +71,56 @@ document.addEventListener('submit', (event) => {
 		});
 	});
 });
+
+async function resizePhoto(file) {
+	try {
+		const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+		const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+		const canvas = document.createElement('canvas');
+		canvas.width = Math.round(bitmap.width * scale);
+		canvas.height = Math.round(bitmap.height * scale);
+		canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+		bitmap.close();
+		const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+		return blob ?? file;
+	} catch {
+		return file;
+	}
+}
+
+async function uploadPhoto(url, fields, file) {
+	const body = new FormData();
+	for (const [key, value] of Object.entries(fields)) {
+		body.append(key, value);
+	}
+	const photo = await resizePhoto(file);
+	body.append('photo', photo, photo === file ? file.name : 'photo.jpg');
+	const response = await fetch(url, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+	const json = await response.json().catch(() => ({ error: 'Fotku nejde nahrát.' }));
+	if (json.redirect) {
+		location.assign(json.redirect);
+		return null;
+	}
+	return json.error ?? 'Fotku nejde nahrát.';
+}
+
+document.addEventListener('change', async (event) => {
+	const input = event.target.closest('[data-photo-input]');
+	if (!input || !input.files?.length) {
+		return;
+	}
+	const form = input.closest('form');
+	const error = form.querySelector('[data-photo-error]');
+	error?.classList.add('hidden');
+	form.classList.add('is-busy');
+	const list = form.querySelector('input[name="list"]:checked')?.value ?? 'read';
+	const fields = input.dataset.bookId ? { id: input.dataset.bookId } : { list };
+	const url = input.dataset.uploadUrl ?? form.dataset.uploadUrl;
+	const message = await uploadPhoto(url, fields, input.files[0]).catch(() => 'Fotku nejde nahrát.');
+	input.value = '';
+	form.classList.remove('is-busy');
+	if (message && error) {
+		error.textContent = message;
+		error.classList.remove('hidden');
+	}
+});
