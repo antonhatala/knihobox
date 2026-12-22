@@ -103,5 +103,5 @@ jobs:
         with:
           api_key: ${{ secrets.BUNNY_API_KEY }}
           app_id: ${{ secrets.BUNNY_APP_ID }}
-          container: knihobox
+          container: Knihobox
           image_tag: ${{ github.sha }}
