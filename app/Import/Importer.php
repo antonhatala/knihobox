@@ -17,6 +17,8 @@ use App\Book\ReadDate;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
 use App\Database\Db;
+use App\Enrichment\JobKind;
+use App\Enrichment\JobQueue;
 use App\Profile\Profile;
 use App\Support\Clock;
 use InvalidArgumentException;
@@ -32,6 +34,7 @@ final class Importer
 		private readonly CategoryRepository $categories,
 		private readonly CoverCandidateRepository $covers,
 		private readonly Clock $clock,
+		private readonly JobQueue $queue,
 	) {
 	}
 
@@ -135,5 +138,6 @@ final class Importer
 		$candidates = $row->covers !== [] ? $this->covers->replace($id, $row->covers) : [];
 		$update->cover($candidates !== [] ? CoverSource::Candidate : CoverSource::None, $candidates[0]->id ?? null);
 		$this->books->update($id, $update);
+		$this->queue->enqueue($id, JobKind::FindCovers);
 	}
 }

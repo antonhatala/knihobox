@@ -13,4 +13,6 @@ test('container wires the recognizer', function (): void {
 	$container = Bootstrap::boot()->createContainer();
 	Assert::type(BookRecognizer::class, $container->getByType(BookRecognizer::class));
 	Assert::type(\App\Enrichment\BookCatalog::class, $container->getByType(\App\Enrichment\BookCatalog::class));
+	Assert::type(\App\Enrichment\Worker::class, $container->getByType(\App\Enrichment\Worker::class));
+	Assert::type(\App\Cover\CoverRefresher::class, $container->getByType(\App\Cover\CoverRefresher::class));
 });

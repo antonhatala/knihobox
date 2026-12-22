@@ -76,9 +76,17 @@ services:
 	bookRecognizer: App\Enrichment\AnthropicBookRecognizer(@anthropicClient)
 	googleHttp:
 		type: GuzzleHttp\Client
-		create: GuzzleHttp\Client([timeout: 15, connect_timeout: 5])
+		create: GuzzleHttp\Client([timeout: 15, connect_timeout: 5, headers: [User-Agent: Knihobox/1.0]])
 		autowired: false
 	bookCatalog: App\Enrichment\GoogleBooksCatalog(@googleHttp, %googleBooksApiKey%)
+	coverHttp:
+		type: GuzzleHttp\Client
+		create: GuzzleHttp\Client([timeout: 15, connect_timeout: 5, headers: [User-Agent: Knihobox/1.0]])
+		autowired: false
+	- App\Cover\CoverFiles(%rootDir%/var/covers, @coverHttp)
+	- App\Cover\KnihovnyCzCatalog(@coverHttp)
+	coverFinder: App\Cover\CoverFinder(lookups: [App\Cover\DobrovskyLookup(@coverHttp), App\Cover\MartinusLookup(@coverHttp), App\Cover\OpenLibraryLookup()])
+	- App\Cover\CoverRefresher
 	backupHttp:
 		type: GuzzleHttp\Client
 		create: GuzzleHttp\Client([timeout: 600, connect_timeout: 10])

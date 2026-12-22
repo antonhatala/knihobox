@@ -9,6 +9,11 @@ use App\Book\LockableField;
 use App\Book\EnrichmentStatus;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
+use App\Cover\CoverFiles;
+use App\Cover\CoverFinder;
+use App\Cover\CoverOrigin;
+use App\Cover\CoverRefresher;
+use App\Cover\Edition;
 use App\Cover\PhotoStorage;
 use App\Enrichment\Enricher;
 use App\Enrichment\JobKind;
@@ -20,6 +25,9 @@ use App\Enrichment\Worker;
 use Tester\Assert;
 use Tests\Helpers\FakeCatalog;
 use Tests\Helpers\FakeClock;
+use Tests\Helpers\FakeImageServer;
+use Tests\Helpers\FakeIsbnLookup;
+use Tests\Helpers\FakeLibrary;
 use Tests\Helpers\FakeRecognizer;
 use Tests\Helpers\MemoryLogger;
 use Tests\Helpers\Fixtures;
@@ -27,17 +35,26 @@ use Tests\Helpers\TestDatabase;
 
 require __DIR__ . '/../bootstrap.php';
 
-/** @return array{Worker, BookRepository, JobQueue, FakeClock, \App\Database\Db, MemoryLogger} */
-function workerWith(FakeRecognizer $recognizer, ?FakeCatalog $catalog = null): array
+const CoverIsbn = '9788000000008';
+
+/**
+ * @param list<FakeIsbnLookup> $lookups
+ * @return array{Worker, BookRepository, JobQueue, FakeClock, \App\Database\Db, MemoryLogger}
+ */
+function workerWith(FakeRecognizer $recognizer, ?FakeCatalog $catalog = null, array $lookups = []): array
 {
 	$db = TestDatabase::create();
 	$clock = new FakeClock;
 	$books = new BookRepository($db, $clock);
 	$queue = new JobQueue($db, $clock);
 	$logger = new MemoryLogger;
-	$enricher = new Enricher($db, $books, new CategoryRepository($db, $clock), new CoverCandidateRepository($db), $recognizer, $catalog ?? new FakeCatalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock), $queue, $logger);
+	$catalog ??= new FakeCatalog;
+	$enricher = new Enricher($db, $books, new CategoryRepository($db, $clock), $recognizer, $catalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock), $queue, $logger);
+	$files = new CoverFiles(sys_get_temp_dir() . '/knihobox-worker-' . bin2hex(random_bytes(6)), new FakeImageServer(['https://d/1' => FakeImageServer::cover('https://d/1')]));
+	$finder = new CoverFinder($catalog, new FakeLibrary([new Edition(CoverIsbn, 2014)]), $files, $logger, $lookups);
+	$covers = new CoverRefresher($db, $books, new CoverCandidateRepository($db), $finder, $queue);
 
-	return [new Worker($queue, $enricher, $books, $logger), $books, $queue, $clock, $db, $logger];
+	return [new Worker($queue, $enricher, $covers, $books, $logger), $books, $queue, $clock, $db, $logger];
 }
 
 function editorFor(\App\Database\Db $db, BookRepository $books, JobQueue $queue): BookEditor
@@ -82,7 +99,7 @@ test('run once is idempotent after done', function (): void {
 	[$worker, $books, $queue] = workerWith(FakeRecognizer::book('Saturnin', 'Román', 'Zdeněk Jirotka'));
 	$id = Fixtures::readBook($books);
 	$queue->enqueue($id, JobKind::EnrichText);
-	Assert::same(1, $worker->runOnce());
+	Assert::same(2, $worker->runOnce());
 	Assert::same(EnrichmentStatus::Done, $books->get($id)->status);
 	Assert::same(0, $worker->runOnce());
 });
@@ -127,7 +144,7 @@ test('catalog failure keeps what Claude recognized', function (): void {
 	[$worker, $books, $queue, , $db, $logger] = workerWith(FakeRecognizer::book('Malý princ', 'Román', 'Antoine de Saint-Exupéry'), new FakeCatalog(new RetryableEnrichmentException('Google Books: HTTP 403')));
 	$id = Fixtures::readBook($books, 'Maly princ', null);
 	$queue->enqueue($id, JobKind::EnrichText);
-	Assert::same(1, $worker->runOnce());
+	Assert::same(2, $worker->runOnce());
 	$book = $books->get($id);
 	Assert::same(EnrichmentStatus::Done, $book->status);
 	Assert::same('Malý princ', $book->title);
@@ -135,9 +152,10 @@ test('catalog failure keeps what Claude recognized', function (): void {
 	Assert::notNull($book->categoryId);
 	Assert::same(\App\Book\CoverSource::None, $book->coverSource);
 	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
-	Assert::count(1, $logger->lines);
+	Assert::count(2, $logger->lines);
 	Assert::contains("Katalog pro knihu {$id}", $logger->lines[0]);
 	Assert::contains('HTTP 403', $logger->lines[0]);
+	Assert::contains("Obálky pro knihu {$id}: Google Books: HTTP 403", $logger->lines[1]);
 });
 
 test('failures are logged', function (): void {
@@ -155,4 +173,28 @@ test('failures are logged', function (): void {
 	$worker->runOnce();
 	Assert::count(1, $logger->lines);
 	Assert::contains("Doplnění knihy {$id} se nepodařilo: Obálku nejde přečíst.", $logger->lines[0]);
+});
+
+test('recognition then covers', function (): void {
+	$lookup = new FakeIsbnLookup(CoverOrigin::Dobrovsky, [CoverIsbn => 'https://d/1']);
+	[$worker, $books, $queue, , $db] = workerWith(FakeRecognizer::book('Malý princ', 'Román', 'Antoine de Saint-Exupéry'), null, [$lookup]);
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$queue->enqueue($id, JobKind::EnrichText);
+	Assert::same(2, $worker->runOnce());
+	$book = $books->get($id);
+	Assert::same(EnrichmentStatus::Done, $book->status);
+	Assert::same(\App\Book\CoverSource::Candidate, $book->coverSource);
+	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
+});
+
+test('cover search failure still finishes the book', function (): void {
+	$lookup = new FakeIsbnLookup(CoverOrigin::Dobrovsky, new LogicException('chyba v kódu'));
+	[$worker, $books, $queue, , $db, $logger] = workerWith(FakeRecognizer::book('Malý princ', 'Román'), null, [$lookup]);
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$queue->enqueue($id, JobKind::EnrichText);
+	$worker->runOnce();
+	Assert::same(EnrichmentStatus::Done, $books->get($id)->status);
+	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
+	Assert::count(1, $logger->lines);
+	Assert::contains("Obálky pro knihu {$id} selhaly: LogicException: chyba v kódu", $logger->lines[0]);
 });

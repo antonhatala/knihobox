@@ -30,7 +30,7 @@ function importWorld(): array
 	$categories = new CategoryRepository($db, $clock);
 	$covers = new CoverCandidateRepository($db);
 
-	return [new Importer($db, $books, $categories, $covers, $clock), $books, $categories, $covers, $db];
+	return [new Importer($db, $books, $categories, $covers, $clock, new App\Enrichment\JobQueue($db, $clock)), $books, $categories, $covers, $db];
 }
 
 function rowsJson(): string
@@ -75,10 +75,11 @@ test('first cover candidate is chosen', function (): void {
 	Assert::same(CoverSource::None, $books->timeline(Profile::Anton)[0]->coverSource);
 });
 
-test('nothing is queued', function (): void {
+test('cover search queued for every book', function (): void {
 	[$importer, , , , $db] = importWorld();
-	$importer->import(Profile::Anton, rowsJson());
-	Assert::same(0, App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
+	$count = $importer->import(Profile::Anton, rowsJson());
+	Assert::same($count, App\Database\Row::int($db->fetchField("SELECT COUNT(*) FROM job WHERE kind = 'find_covers'")));
+	Assert::same(0, App\Database\Row::int($db->fetchField("SELECT COUNT(*) FROM job WHERE kind <> 'find_covers'")));
 });
 
 test('second import rejected', function (): void {

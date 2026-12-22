@@ -39,9 +39,9 @@ function world(): array
 /** @param array{Db, BookRepository, CoverCandidateRepository, CategoryRepository} $world */
 function enricher(array $world, FakeRecognizer $recognizer, FakeCatalog $catalog): Enricher
 {
-	[$db, $books, $covers, $categories] = $world;
+	[$db, $books, , $categories] = $world;
 
-	return new Enricher($db, $books, $categories, $covers, $recognizer, $catalog, new PhotoStorage('/tmp/knihobox-none', $db, new FakeClock), new JobQueue($db, new FakeClock), new \Tests\Helpers\MemoryLogger);
+	return new Enricher($db, $books, $categories, $recognizer, $catalog, new PhotoStorage('/tmp/knihobox-none', $db, new FakeClock), new JobQueue($db, new FakeClock), new \Tests\Helpers\MemoryLogger);
 }
 
 /** @param array{Db, BookRepository, CoverCandidateRepository, CategoryRepository} $world */
@@ -64,7 +64,7 @@ function saturninHits(): array
 	];
 }
 
-test('photo book gets title author category covers', function (): void {
+test('photo book gets title author category', function (): void {
 	$world = world();
 	[, $books, $covers, $categories] = $world;
 	$date = \App\Book\ReadDate::fromParts(\App\Book\DatePrecision::Day, 2026, 12, 22);
@@ -76,11 +76,8 @@ test('photo book gets title author category covers', function (): void {
 	Assert::same('Saturnin', $book->title);
 	Assert::same('Zdeněk Jirotka', $book->author);
 	Assert::same($categories->findByName('Román')?->id, $book->categoryId);
-	$candidates = $covers->forBook($id);
-	Assert::same(['https://books.google.com/books/content?id=v1', 'https://books.google.com/books/content?id=v3'], array_map(fn($c) => $c->url, $candidates));
-	Assert::same(CoverSource::Candidate, $book->coverSource);
-	Assert::same($candidates[0]->id, $book->coverCandidateId);
-	Assert::same(EnrichmentStatus::Done, $book->status);
+	Assert::same([], $covers->forBook($id));
+	Assert::same(EnrichmentStatus::Pending, $book->status);
 	Assert::same('photo', $recognizer->calls[0][0]);
 	Assert::true(str_ends_with((string) $recognizer->calls[0][1], PhotoPath));
 });
@@ -127,7 +124,7 @@ test('locked fields survive', function (): void {
 	Assert::same(CoverSource::Photo, $book->coverSource);
 	Assert::same([], $covers->forBook($id));
 	Assert::notNull($book->categoryId);
-	Assert::same(EnrichmentStatus::Done, $book->status);
+	Assert::same(EnrichmentStatus::Pending, $book->status);
 });
 
 test('author spelling from catalog', function (): void {
@@ -156,27 +153,12 @@ test('missing author taken from catalog', function (): void {
 	Assert::same('Zdeněk Jirotka', $books->get($id)->author);
 });
 
-test('no cover falls back to photo', function (): void {
+test('queues cover search', function (): void {
 	$world = world();
-	[, $books] = $world;
-	$id = Fixtures::readBook($books, 'Saturnin', null, photo: PhotoPath);
-	enricher($world, FakeRecognizer::book('Saturnin', 'Román'), new FakeCatalog([new CatalogHit('v2', 'Saturnin', [], null, null)]))->process(claimJob($world, $id, JobKind::EnrichText));
-	Assert::same(CoverSource::Photo, $books->get($id)->coverSource);
-});
-
-test('no cover and no photo gives none', function (): void {
-	$world = world();
-	[, $books] = $world;
+	[$db, $books, $covers] = $world;
 	$id = Fixtures::readBook($books, 'Saturnin', null);
-	enricher($world, FakeRecognizer::book('Saturnin', 'Román'), new FakeCatalog)->process(claimJob($world, $id, JobKind::EnrichText));
-	Assert::same(CoverSource::None, $books->get($id)->coverSource);
-});
-
-test('candidates capped at eight', function (): void {
-	$world = world();
-	[, $books, $covers] = $world;
-	$id = Fixtures::readBook($books, 'Saturnin', null);
-	$hits = array_map(fn(int $i) => new CatalogHit("v$i", 'Saturnin', [], 2000 + $i, "https://books.google.com/books/content?id=v$i"), range(1, 10));
-	enricher($world, FakeRecognizer::book('Saturnin', 'Román'), new FakeCatalog($hits))->process(claimJob($world, $id, JobKind::EnrichText));
-	Assert::count(8, $covers->forBook($id));
+	enricher($world, FakeRecognizer::book('Saturnin', 'Román'), new FakeCatalog(saturninHits()))->process(claimJob($world, $id, JobKind::EnrichText));
+	Assert::same([['find_covers', $id]], array_map(static fn(array $row): array => [$row['kind'], $row['book_id']], $db->fetchAll('SELECT kind, book_id FROM job')));
+	Assert::same([], $covers->forBook($id));
+	Assert::same(EnrichmentStatus::Pending, $books->get($id)->status);
 });

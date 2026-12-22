@@ -7,11 +7,8 @@ namespace App\Enrichment;
 use App\Book\Book;
 use App\Book\BookRepository;
 use App\Book\BookUpdate;
-use App\Book\CoverSource;
-use App\Book\EnrichmentStatus;
 use App\Book\LockableField;
 use App\Category\CategoryRepository;
-use App\Cover\CoverCandidateRepository;
 use App\Cover\PhotoStorage;
 use App\Database\Db;
 use Tracy\ILogger;
@@ -22,7 +19,6 @@ final class Enricher
 		private readonly Db $db,
 		private readonly BookRepository $books,
 		private readonly CategoryRepository $categories,
-		private readonly CoverCandidateRepository $covers,
 		private readonly BookRecognizer $recognizer,
 		private readonly BookCatalog $catalog,
 		private readonly PhotoStorage $photos,
@@ -47,13 +43,13 @@ final class Enricher
 		}
 		$author = CatalogResolution::author($recognizedAuthors, $hits[0] ?? null);
 
-		$this->db->transaction(function () use ($job, $recognition, $title, $author, $hits): void {
+		$this->db->transaction(function () use ($job, $recognition, $title, $author): void {
 			if (!$this->queue->isClaimed($job)) {
 				return;
 			}
 
 			$book = $this->books->get($job->bookId);
-			$update = (new BookUpdate)->status(EnrichmentStatus::Done);
+			$update = new BookUpdate;
 			if (!$book->isLocked(LockableField::Title)) {
 				$update->title($title);
 			}
@@ -68,16 +64,8 @@ final class Enricher
 				$update->category($category->id);
 			}
 
-			if (!$book->isLocked(LockableField::Cover)) {
-				$saved = $this->covers->replace($book->id, CatalogResolution::candidates($hits));
-				match (true) {
-					$saved !== [] => $update->cover(CoverSource::Candidate, $saved[0]->id),
-					$book->photoPath !== null => $update->cover(CoverSource::Photo),
-					default => $update->cover(CoverSource::None),
-				};
-			}
-
 			$this->books->update($book->id, $update);
+			$this->queue->enqueue($book->id, JobKind::FindCovers);
 		});
 	}
 
