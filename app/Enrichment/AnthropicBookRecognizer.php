@@ -92,13 +92,13 @@ final class AnthropicBookRecognizer implements BookRecognizer
 				betas: [self::FallbackBeta],
 			);
 		} catch (APIConnectionException $e) {
-			throw new RetryableEnrichmentException('Claude: ' . $e::class, previous: $e);
+			throw new RetryableEnrichmentException('Claude: ' . $e::class);
 		} catch (APIStatusException $e) {
 			$status = $e->status ?? 0;
 			$retryable = $status === 408 || $status === 409 || $status === 429 || $status >= 500;
 			throw $retryable
-				? new RetryableEnrichmentException("Claude: HTTP {$status}", previous: $e)
-				: new PermanentEnrichmentException("Claude: HTTP {$status}", previous: $e);
+				? new RetryableEnrichmentException("Claude: HTTP {$status}")
+				: new PermanentEnrichmentException("Claude: HTTP {$status}");
 		}
 
 		$stopReason = $message->stopReason;
@@ -129,8 +129,8 @@ final class AnthropicBookRecognizer implements BookRecognizer
 	{
 		try {
 			$data = json_decode($json, true, 8, JSON_THROW_ON_ERROR);
-		} catch (JsonException $e) {
-			throw new RetryableEnrichmentException('Claude: neplatný JSON', previous: $e);
+		} catch (JsonException) {
+			throw new RetryableEnrichmentException('Claude: neplatný JSON');
 		}
 
 		if (

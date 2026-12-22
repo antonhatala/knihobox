@@ -2,6 +2,7 @@ parameters:
 	appPasswordHash: %env.APP_PASSWORD_HASH%
 	databasePath: %env.DATABASE_PATH%
 	anthropicApiKey: %env.ANTHROPIC_API_KEY%
+	googleBooksApiKey: %env.GOOGLE_BOOKS_API_KEY%
 
 application:
 	mapping: App\Presenters\*Presenter
@@ -69,4 +70,9 @@ services:
 		create: App\Enrichment\AnthropicClientFactory::create(%anthropicApiKey%)
 		autowired: false
 	bookRecognizer: App\Enrichment\AnthropicBookRecognizer(@anthropicClient)
+	googleHttp:
+		type: GuzzleHttp\Client
+		create: GuzzleHttp\Client([timeout: 15, connect_timeout: 5])
+		autowired: false
+	bookCatalog: App\Enrichment\GoogleBooksCatalog(@googleHttp, %googleBooksApiKey%)
 	- App\Enrichment\JobQueue

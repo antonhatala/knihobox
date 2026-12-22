@@ -36,6 +36,9 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - Výjimky: `Core\Exceptions\APIConnectionException` (síť, timeout), `APIStatusException` s `$status`.
   429 je `RateLimitException`, 5xx `InternalServerException`, 529 `OverloadedException`. Tyto jsou dočasné, ostatní 4xx
   trvalé.
+- Výjimky z Claude a Google Books se převádějí na `RetryableEnrichmentException` / `PermanentEnrichmentException` bez
+  `previous`. Původní výjimka nese URL s `key=` (Google) nebo request s hlavičkou `x-api-key`, a ta se nesmí dostat
+  do logu ani do Tracy.
 - Model `claude-opus-5-6` nejde spustit bez přemýšlení. Parametr `thinking` se neposílá, hloubku řídí `effort`.
 
 ## Deploy a provoz
