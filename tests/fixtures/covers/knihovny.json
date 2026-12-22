@@ -1,0 +1,11 @@
+{
+	"resultCount": 5,
+	"records": [
+		{"title": "Vymyšlená kniha", "isbns": ["9788000000015"], "publicationDates": ["2026"], "primaryAuthors": ["Jan Novák"]},
+		{"title": "Úplně jiná kniha", "isbns": ["9788000000039"], "cnb": "cnb000000004", "publicationDates": ["2020"], "primaryAuthors": ["Jan Novák"]},
+		{"title": "Vymyšlená kniha : příběh", "isbns": ["978-80-0000002-2"], "cnb": "cnb000000002", "publicationDates": ["2009"], "primaryAuthors": ["Jan Novák, 1950-"]},
+		{"title": "Vymyšlená kniha", "isbns": ["978-80-0000000-8 (váz.)"], "cnb": "cnb000000001", "publicationDates": ["2014"], "primaryAuthors": ["Jan Novák, 1950-"]},
+		{"title": "Vymyšlená kniha", "cnb": "cnb000000003", "publicationDates": ["2001"], "primaryAuthors": ["Jan Novák"]}
+	],
+	"status": "OK"
+}
