@@ -20,6 +20,10 @@ var/*
 
 reports/
 research_notes/
+.superpowers/
+var-smoke/
+seznamy/
+import/
 tests/
 docs/
 phpstan.neon

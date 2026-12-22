@@ -72,4 +72,26 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 
 ## Deploy a provoz
 
+- Image `ghcr.io/antonhatala/knihobox:{sha}` a `:latest` staví job `deploy` jen po pushi do `main` a jen
+  když prošel job `test` (PHPStan, Tester, `composer audit`, `npm audit`, shellcheck). Pak akce Bunny
+  (pinnutá na stejný SHA jako v Kamtu) přepne kontejner `knihobox` na nový tag.
+- Bunny tahá image bez přihlášení, balíček na GHCR proto musí být veřejný (nastavení balíčku na GitHubu,
+  po prvním pushi je soukromý). `.dockerignore` vynechává `.env`, `.superpowers/`, `tests/`, `docs/`,
+  `seznamy/`, `import/` a `var/`, do veřejného image se nic z toho nedostane.
+- Kontejner poslouchá na 8080. `supervisord` drží `php-fpm`, `nginx`, `app-log` (tail logů Tracy na stdout)
+  a `worker` (`php bin/worker.php` pod `www-data`, po 15 minutách skončí a `autorestart` ho pustí znovu).
+  `entrypoint.prod.sh` vytvoří `var/sessions`, `var/photos`, `temp` a `log`, předá je `www-data` a pod ním
+  spustí migrace. Volume patří na `/var/www/html/var` (databáze, fotky, sessions).
+- Env proměnné kontejneru: `APP_PASSWORD_HASH`, `ANTHROPIC_API_KEY`, `GOOGLE_BOOKS_API_KEY`, později
+  `BACKUP_STORAGE_*`. PHP-FPM z oficiálního image má `clear_env = no`, takže je vidí i webové požadavky.
+  Bez `ANTHROPIC_API_KEY` worker hned spadne a `supervisord` ho po několika pokusech nechá ve stavu `FATAL`.
+- nginx posílá do PHP `HTTPS on`: Nette pak dělá absolutní odkazy (sdílený odkaz na přání) přes https
+  a cookies mají `Secure`. Hostitel bere z hlavičky `Host`, kterou Bunny předává. IP pro limit rezervací
+  je první položka `X-Forwarded-For`.
+- Healthcheck volá `/sign/in`. Lokální smoke test: `docker build --target production -t knihobox:local .`,
+  `docker run --rm -p 8090:8080 --env-file <soubor> -v "$PWD/var-smoke:/var/www/html/var" knihobox:local`
+  a `curl -fsS http://localhost:8090/sign/in`. Do souboru s env stačí hash testovacího hesla a zástupný
+  `ANTHROPIC_API_KEY`, `var-smoke` pak smazat.
+- Vendor stage běží na vlastním PHP 8.6 základu, protože image `composer:2` má starší PHP.
+
 ## Zálohy a obnova
