@@ -202,3 +202,20 @@ test('fallback search and empty result are logged', function (): void {
 	$finder->find(7, 'Vymyšlená kniha', 'Jan Novák', []);
 	Assert::same(['info: Obálky pro knihu 7: výsledky Google 0 bez autora, ISBN žádné, nalezeno nic.'], $logger->lines);
 });
+
+test('exact title wins over a longer one by the same author', function (): void {
+	$catalog = new FakeCatalog([
+		new CatalogHit('vol1', 'Vymyšlená kniha v praxi', ['Jan Novák'], 2021, 'https://g/1', [Isbn1]),
+		new CatalogHit('vol2', 'Vymyšlená kniha', ['Jan Novák'], 2020, 'https://g/2', [Isbn2]),
+	]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1', Isbn2 => 'https://d/2'])];
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://g/1', 'https://g/2', 'https://d/1', 'https://d/2']), $lookups);
+	Assert::same([[CoverOrigin::Google, 'https://g/2', 'vol2', Isbn2, 2020], [CoverOrigin::Dobrovsky, 'https://d/2', null, Isbn2, 2020]], summary($finder->find(7, 'Vymyšlená kniha', 'Jan Novák', [])));
+});
+
+test('longer catalog title is used when nothing closer exists', function (): void {
+	$catalog = new FakeCatalog([new CatalogHit('vol1', 'Vymyšlená kniha jsi ty', ['Jan Novák'], 2021, 'https://g/1', [Isbn1])]);
+	$lookups = [new FakeIsbnLookup(CoverOrigin::Dobrovsky, [Isbn1 => 'https://d/1'])];
+	[$finder] = finder($catalog, new FakeLibrary, server(['https://g/1', 'https://d/1']), $lookups);
+	Assert::same([[CoverOrigin::Google, 'https://g/1', 'vol1', Isbn1, 2021], [CoverOrigin::Dobrovsky, 'https://d/1', null, Isbn1, 2021]], summary($finder->find(7, 'Vymyšlená kniha', 'Jan Novák', [])));
+});

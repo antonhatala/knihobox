@@ -48,8 +48,9 @@ final class CoverRefresher
 			$previous = $book->coverCandidateId !== null ? $this->covers->find($book->coverCandidateId) : null;
 			$stored = array_values(array_filter($this->covers->forBook($bookId), static fn(CoverCandidate $candidate): bool => $candidate->filePath !== null));
 			$usable = array_values(array_filter($stored, fn(CoverCandidate $candidate): bool => !$this->files->isPlaceholder((string) $candidate->filePath)));
-			$keepStored = !$complete || $found === [];
-			if ($found === [] && $book->status !== EnrichmentStatus::Pending && count($usable) === count($stored)) {
+			$keepStored = !$complete;
+			$kept = array_filter($usable, static fn(CoverCandidate $candidate): bool => $keepStored || self::isLockedChoice($book, $candidate));
+			if ($found === [] && $book->status !== EnrichmentStatus::Pending && count($kept) === count($stored)) {
 				return $book->coverSource === CoverSource::Candidate ? $previous?->source : null;
 			}
 

@@ -64,3 +64,10 @@ test('feminine surname retried without suffix', function (): void {
 	Assert::contains('lookfor=title:(Vymyšlená kniha) AND author:(Nováková)&', str_replace('+', ' ', rawurldecode($http->requests[0]->getUri()->getQuery())));
 	Assert::contains('lookfor=title:(Vymyšlená kniha) AND author:(Novák)&', str_replace('+', ' ', rawurldecode($http->requests[1]->getUri()->getQuery())));
 });
+
+test('longer catalog title only with author and only when nothing closer exists', function (): void {
+	$longer = static fn(): Response => new Response(200, ['Content-Type' => 'application/json'], '{"resultCount":2,"records":[{"title":"Vymyšlená kniha jsi ty : román","isbns":["9788000000008"]},{"title":"Vymyšlená kniha v praxi","isbns":["9788000000015"]}],"status":"OK"}');
+	Assert::count(2, (new KnihovnyCzCatalog(new FakeHttpClient([$longer()])))->editions('Vymyšlená kniha', 'Jan Novák'));
+	Assert::same([], (new KnihovnyCzCatalog(new FakeHttpClient([$longer()])))->editions('Vymyšlená kniha', null));
+	Assert::count(3, (new KnihovnyCzCatalog(new FakeHttpClient([library()])))->editions('Vymyšlená kniha', 'Jan Novák'));
+});

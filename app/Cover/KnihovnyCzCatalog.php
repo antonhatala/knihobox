@@ -23,10 +23,11 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 	public function editions(string $title, ?string $author): array
 	{
 		$surname = Authors::surname($author);
-		$editions = $this->matching($title, $this->records($title, $surname));
+		$minimum = $surname !== null ? Titles::Longer : Titles::Shorter;
+		$editions = $this->matching($title, $this->records($title, $surname), $minimum);
 		$plain = $surname !== null ? Authors::withoutFeminineSuffix($surname) : null;
 		if ($editions === [] && $plain !== null) {
-			$editions = $this->matching($title, $this->records($title, $plain));
+			$editions = $this->matching($title, $this->records($title, $plain), $minimum);
 		}
 
 		return $editions;
@@ -36,14 +37,19 @@ final class KnihovnyCzCatalog implements LibraryCatalog
 	 * @param array<mixed> $records
 	 * @return list<Edition>
 	 */
-	private function matching(string $title, array $records): array
+	private function matching(string $title, array $records, int $minimum): array
 	{
-		$matching = [];
+		$valid = [];
 		foreach ($records as $index => $record) {
-			if (!is_array($record) || !is_string($record['title'] ?? null) || !Titles::matches($record['title'], $title)) {
-				continue;
+			if (is_array($record) && is_string($record['title'] ?? null)) {
+				$valid[] = ['index' => $index, 'record' => $record, 'title' => $record['title']];
 			}
+		}
 
+		$matching = [];
+		foreach (Titles::best($valid, static fn(array $entry): string => $entry['title'], $title, $minimum) as $entry) {
+			$index = $entry['index'];
+			$record = $entry['record'];
 			$matching[] = [
 				'index' => $index,
 				'cnb' => is_string($record['cnb'] ?? null) && $record['cnb'] !== '',

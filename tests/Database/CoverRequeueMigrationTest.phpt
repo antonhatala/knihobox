@@ -43,6 +43,8 @@ test('every titled book gets a cover search once', function (): void {
 	$untitled = $books->create(new NewBook(Profile::Anton, BookList::Read, BookSource::Photo, null, null, ReadDate::fromParts(DatePrecision::Day, 2026, 11, 12), false, 'anton/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg'));
 	$queue->enqueue($untitled, JobKind::RecognizePhoto);
 
+	$db->execute("UPDATE book SET source = 'import', locked_fields = '[\"title\",\"cover\",\"category\"]' WHERE id = ?", [$plain]);
+	$db->execute("UPDATE book SET locked_fields = '[\"cover\"]' WHERE id = ?", [$enriching]);
 	copy($requeue, $dir . '/' . basename($requeue));
 	Assert::same(['004_requeue_covers'], $runner->run());
 	$kinds = [];
@@ -51,4 +53,6 @@ test('every titled book gets a cover search once', function (): void {
 	}
 
 	Assert::same([$plain => 'find_covers', $enriching => 'enrich_text', $untitled => 'recognize_photo'], $kinds);
+	Assert::same([\App\Book\LockableField::Title, \App\Book\LockableField::Category], $books->get($plain)->lockedFields);
+	Assert::same([\App\Book\LockableField::Cover], $books->get($enriching)->lockedFields);
 });

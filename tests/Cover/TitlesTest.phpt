@@ -15,15 +15,23 @@ test('main part of a title', function (): void {
 	Assert::same('Kniha', Titles::main('Kniha'));
 });
 
-test('catalog title matches the wanted title', function (): void {
-	Assert::true(Titles::matches('Vymyšlená kniha: román', 'Vymyšlená kniha'));
-	Assert::true(Titles::matches('VYMYŠLENÁ KNIHA. JAK TO BYLO', 'Vymyšlená kniha'));
-	Assert::true(Titles::matches('Udělej to jinak. A ještě ... jinak!', 'Udělej to jinak. A ještě jinak.'));
-	Assert::true(Titles::matches('Zbav se toho', 'Zbav se toho, uteč a začni znovu'));
-	Assert::false(Titles::matches('Vymyšlená kniha 2', 'Vymyšlená kniha'));
-	Assert::false(Titles::matches('Tichá voda: o lásce a manželství', 'Manželství'));
-	Assert::false(Titles::matches('Ticho', 'Ticho před bouří'));
-	Assert::false(Titles::matches('', 'Kniha'));
+test('catalog title is close enough without author', function (): void {
+	Assert::true(Titles::rank('Vymyšlená kniha: román', 'Vymyšlená kniha') >= Titles::Shorter);
+	Assert::true(Titles::rank('VYMYŠLENÁ KNIHA. JAK TO BYLO', 'Vymyšlená kniha') >= Titles::Shorter);
+	Assert::true(Titles::rank('Udělej to jinak. A ještě ... jinak!', 'Udělej to jinak. A ještě jinak.') >= Titles::Shorter);
+	Assert::true(Titles::rank('Zbav se toho', 'Zbav se toho, uteč a začni znovu') >= Titles::Shorter);
+	Assert::false(Titles::rank('Vymyšlená kniha 2', 'Vymyšlená kniha') >= Titles::Shorter);
+	Assert::false(Titles::rank('Tichá voda: o lásce a manželství', 'Manželství') >= Titles::Shorter);
+	Assert::false(Titles::rank('Ticho', 'Ticho před bouří') >= Titles::Shorter);
+	Assert::false(Titles::rank('', 'Kniha') >= Titles::Shorter);
+});
+
+test('rank of a catalog title', function (): void {
+	Assert::same(Titles::Exact, Titles::rank('Vymyšlená kniha: román', 'Vymyšlená kniha'));
+	Assert::same(Titles::Shorter, Titles::rank('Zbav se toho', 'Zbav se toho, uteč a začni znovu'));
+	Assert::same(Titles::Longer, Titles::rank('Vymyšlená kniha jsi ty', 'Vymyšlená kniha'));
+	Assert::same(Titles::Other, Titles::rank('Ty jsi vymyšlená kniha', 'Vymyšlená kniha'));
+	Assert::same(Titles::Other, Titles::rank('', 'Vymyšlená kniha'));
 });
 
 test('authors resemble despite czech surname forms and typos', function (): void {

@@ -101,30 +101,37 @@ final class CoverFinder
 			return [];
 		}
 
-		if ($author === null) {
-			$hits = array_values(array_filter($hits, static fn(CatalogHit $hit): bool => self::sameBook($hit, $title, null)));
-		}
-
 		$main = Titles::main($title);
+		$hits = $author !== null ? self::best($hits, $title, Titles::Other) : self::withoutAuthor($hits, $title);
 		if ($hits !== [] || ($author === null && $main === $title)) {
 			return $hits;
 		}
 
 		$this->withoutAuthor = true;
 		$fallback = $this->attempt(fn(): array => $this->catalog->search($main, null)) ?? [];
-
-		return array_values(array_filter($fallback, static fn(CatalogHit $hit): bool => self::sameBook($hit, $title, $author)));
-	}
-
-	private static function sameBook(CatalogHit $hit, string $title, ?string $author): bool
-	{
-		if (!Titles::matches($hit->title, $title)) {
-			return false;
+		if ($author === null) {
+			return self::withoutAuthor($fallback, $title);
 		}
 
-		return $author !== null
-			? Authors::resemble($hit->authors, $author)
-			: self::words(Titles::main($title)) >= 2;
+		return self::best(array_values(array_filter($fallback, static fn(CatalogHit $hit): bool => Authors::resemble($hit->authors, $author))), $title, Titles::Longer);
+	}
+
+	/**
+	 * @param list<CatalogHit> $hits
+	 * @return list<CatalogHit>
+	 */
+	private static function withoutAuthor(array $hits, string $title): array
+	{
+		return self::words(Titles::main($title)) >= 2 ? self::best($hits, $title, Titles::Shorter) : [];
+	}
+
+	/**
+	 * @param list<CatalogHit> $hits
+	 * @return list<CatalogHit>
+	 */
+	private static function best(array $hits, string $title, int $minimum): array
+	{
+		return Titles::best($hits, static fn(CatalogHit $hit): string => $hit->title, $title, $minimum);
 	}
 
 	private static function words(string $text): int
@@ -171,7 +178,7 @@ final class CoverFinder
 		}
 
 		foreach ($hits as $hit) {
-			if (!Titles::matches($hit->title, $title)) {
+			if (Titles::rank($hit->title, $title) < Titles::Longer) {
 				continue;
 			}
 

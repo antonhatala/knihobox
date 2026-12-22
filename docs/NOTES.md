@@ -61,9 +61,10 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - JSON má tvar `{"profile": "anton", "books": [...]}`. Soubor jiného profilu `Importer` odmítne
   („Soubor patří jinému profilu.“), protože import jde udělat jen jednou.
 - Nahrání: skrytá stránka `/import` (jen přihlášený profil, v menu není). `Importer` vše vloží v jedné
-  transakci: rok s přesností na rok, `source=import`, `status=done`, první kandidát obálky, zámky Title, Author,
-  Category a Cover a pro každou knihu úloha `find_covers`. Pořadí vkládání `year ASC, position ASC`, osa řadí podle `id DESC`, takže
-  poslední kniha roku je nahoře. Druhý import téhož profilu skončí „Import už proběhl.“ (`import_run`).
+  transakci: rok s přesností na rok, `source=import`, `status=done`, první kandidát obálky, zámky Title, Author a
+  Category (obálku ne, kandidáti z přípravy importu nejsou volba uživatele) a pro každou knihu úloha
+  `find_covers`. Pořadí vkládání `year ASC, position ASC`, osa řadí podle `id DESC`, takže poslední kniha roku
+  je nahoře. Druhý import téhož profilu skončí „Import už proběhl.“ (`import_run`).
 - `Db::transaction` je vnořitelná: uvnitř běžící transakce jen zavolá callback a chyba shodí celou vnější.
 
 ## Obálky
@@ -74,14 +75,17 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - `CoverFinder`: svazky Google (současní kandidáti s `volume_id`, pak hledání; nejvýš 4, napřed detail svazku kvůli
   větší obálce), pak ISBN z knihovny.cz (ČNB a novější vydání dřív) a z Google (nejvýš 3) a pro každé ISBN Knihy
   Dobrovský, Martinus a Open Library. Nejvýš 8 uložených kandidátů. Selhání zdroje se zaloguje a pokračuje se.
-- Shoda názvů (`Titles::matches`): porovnává se hlavní část názvu (před `:` a před koncem věty, pokud před ním jsou
-  aspoň dvě slova). Název z katalogu smí být kratším začátkem našeho, jen když má aspoň dvě slova („Odse*te se“
-  k „Odse*te se, vypadněte…“), delší název z katalogu se nebere (díl 2). ISBN z Google jen ze shodných názvů.
-- Hledání bez autora bere z Google jen shodné názvy o aspoň dvou slovech a jednoslovný název bez autora se nehádá
-  ani přes knihovny.cz (obálka jiné knihy je horší než žádná). Když hledání s autorem nic nenajde, zkusí se hlavní
-  část názvu bez autora a autor se porovná tolerantně (`Authors::resemble`: příjmení bez „-ová“, překlep o jedno
-  písmeno, např. Cainová a Cain, Fialová a Fílová). knihovny.cz při prázdném výsledku zkusí příjmení bez „-ová“,
-  protože zahraniční autory katalogizují v původním tvaru.
+- Shoda názvů (`Titles::rank`) porovnává hlavní část názvu (před `:` a před koncem věty, pokud před ním jsou
+  aspoň dvě slova) a má pořadí: stejný název, kratší začátek našeho názvu o aspoň dvou slovech („Odse*te se“
+  k „Odse*te se, vypadněte…“), delší pokračování našeho („Placebo jsi ty“ k „Placebo“), jiný. Bere se vždy jen
+  nejlepší dostupná úroveň (`Titles::best`), takže „Mít vše hotovo v praxi“ nevyhraje nad „Mít vše hotovo“.
+- Google s autorem: obrázky z nejlepší úrovně (i „jiný“, Google sám filtruje `intitle` a `inauthor`), ISBN jen od
+  úrovně „delší“ výš. Bez autora jen stejný nebo kratší název a aspoň dvě slova, jednoslovný název bez autora se
+  nehádá ani přes knihovny.cz (obálka jiné knihy je horší než žádná). knihovny.cz s autorem berou i „delší“.
+- Když hledání s autorem nic nenajde, zkusí se hlavní část názvu bez autora a autor se porovná tolerantně
+  (`Authors::resemble`: příjmení bez „-ová“, překlep o jedno písmeno, např. Cainová a Cain, Fialová a Fílová).
+  knihovny.cz při prázdném výsledku zkusí příjmení bez „-ová“, protože zahraniční autory katalogizují v původním
+  tvaru.
 - Dobrovský: obálka jen když stránka produktu obsahuje `"gtin13":"<isbn>"`. Martinus ukazuje podobné tituly i bez
   shody, proto se otevře stránka první položky a obálka se bere jen při `"isbn":"<isbn>"`. Open Library s
   `?default=false`, takže chybějící obálka je 404.
@@ -91,8 +95,8 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   čtvercové, třeba řada vydání Jan Melvil), bez známých zástupných obrázků v `CoverFiles::Placeholders` (dva od
   Google podle Calibre, „Omlouváme se, obálka zatím není dostupná“ od Knih Dobrovský).
 - `CoverRefresher`: uložený zástupný obrázek smaže i bez náhrady. Když některý zdroj selže (třeba kvóta Google),
-  uložené obálky, které se znovu nenašly, zůstanou a vybraná obálka se nemění. Bez nálezu a bez selhání zůstává
-  hotová kniha, jak je.
+  uložené obálky, které se znovu nenašly, zůstanou a vybraná obálka se nemění. Když všechny zdroje odpověděly a nic
+  nenašly, nezamčené uložené obálky zmizí (pocházely ze starší, volnější shody). Zamčená volba zůstává vždy.
 - Zobrazují se jen kandidáti s `file_path` (`/cover/show/<id>`, na veřejné stránce `/prani/<token>/obalka/<id>`
   jen pro přání majitele odkazu). CSP `img-src 'self' data: blob:`. Výběr v úpravě ukazuje jen uložené kandidáty,
   položky formuláře ale obsahují všechny, aby vzdálený kandidát z dřívějška nerozbil výchozí hodnotu.
@@ -108,8 +112,8 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   supervisord ho restartuje po 15 minutách), „Úloha <druh> pro knihu N, pokus K.“, „Doplnění knihy N hotovo.“,
   souhrn hledání „Obálky pro knihu N: výsledky Google X [bez autora], ISBN …, nalezeno google 1, dobrovsky 1.“
   a výsledek „Obálky pro knihu N: vybraná obálka <zdroj>.“ nebo „bez obálky.“ Varování a chyby zůstávají jako dřív.
-- Migrace `004_requeue_covers.sql` po nasazení jednou zařadí `find_covers` pro všechny knihy s názvem (rozběhnutou
-  úlohu nepřepíše). Zámky obálek platí, uživatelem vybraná obálka zůstane.
+- Migrace `004_requeue_covers.sql` po nasazení jednou odemkne obálku u importovaných knih a zařadí `find_covers`
+  pro všechny knihy s názvem (rozběhnutou úlohu nepřepíše). Ručně vybraná obálka u ostatních knih zůstane.
 - Všechny odchozí požadavky nesou `User-Agent: Knihobox/1.0` a nic o uživatelích.
 
 ## Obrázky a vzhled

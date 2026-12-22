@@ -215,3 +215,24 @@ test('failed source keeps stored covers it did not find again', function (): voi
 	$chosen = $world->covers->find($world->books->get($id)->coverCandidateId ?? 0) ?? throw new LogicException('missing');
 	Assert::same('https://g/1', $chosen->url);
 });
+
+test('complete search without result drops unlocked stored covers', function (): void {
+	$world = new RefresherWorld([]);
+	$id = Fixtures::readBook($world->books);
+	$file = $world->files->store('https://g/1') ?? throw new LogicException('missing');
+	$old = $world->covers->replace($id, [['url' => 'https://g/1', 'volumeId' => 'volA', 'publishedYear' => 2020, 'filePath' => $file]]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->status(EnrichmentStatus::Done));
+	Assert::null($world->refresher->refresh($id));
+	Assert::same([], $world->covers->forBook($id));
+	Assert::same(CoverSource::None, $world->books->get($id)->coverSource);
+});
+
+test('locked stored cover stays when a complete search finds nothing', function (): void {
+	$world = new RefresherWorld([]);
+	$id = Fixtures::readBook($world->books);
+	$file = $world->files->store('https://g/1') ?? throw new LogicException('missing');
+	$old = $world->covers->replace($id, [['url' => 'https://g/1', 'volumeId' => 'volA', 'publishedYear' => 2020, 'filePath' => $file]]);
+	$world->books->update($id, (new BookUpdate)->cover(CoverSource::Candidate, $old[0]->id)->status(EnrichmentStatus::Done)->lock(LockableField::Cover));
+	Assert::same(CoverOrigin::Google, $world->refresher->refresh($id));
+	Assert::same($old[0]->id, $world->books->get($id)->coverCandidateId);
+});

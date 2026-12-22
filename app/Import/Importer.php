@@ -127,7 +127,7 @@ final class Importer
 
 		$update = BookUpdate::create()
 			->status(EnrichmentStatus::Done)
-			->lock(LockableField::Title, LockableField::Author, LockableField::Category, LockableField::Cover);
+			->lock(LockableField::Title, LockableField::Author, LockableField::Category);
 
 		if ($row->category !== null) {
 			$category = $this->categories->findByName($row->category)

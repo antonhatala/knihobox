@@ -56,7 +56,7 @@ test('imports in reading order', function (): void {
 		Assert::same(EnrichmentStatus::Done, $book->status);
 		Assert::same(BookSource::Import, $book->source);
 		Assert::same(DatePrecision::Year, $book->readDate?->precision);
-		Assert::same([LockableField::Title, LockableField::Author, LockableField::Category, LockableField::Cover], $book->lockedFields);
+		Assert::same([LockableField::Title, LockableField::Author, LockableField::Category], $book->lockedFields);
 	}
 
 	Assert::same(2024, $timeline[0]->readDate?->year());
