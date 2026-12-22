@@ -89,6 +89,15 @@
 	[popover] {
 		margin: 0;
 	}
+
+	button:not(:disabled),
+	[role="button"]:not(:disabled),
+	summary,
+	select:not(:disabled),
+	input[type="file"]:not(:disabled),
+	input[type="file"]::file-selector-button {
+		cursor: pointer;
+	}
 }
 
 @layer components {
