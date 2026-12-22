@@ -9,6 +9,12 @@ docker-compose.override.yml
 
 /var-smoke/
 /var-restore/
+/seznamy/
+/import/
+*.db
+*.db-wal
+*.db-shm
+/tests/**/output/
 /reports/
 /research_notes/
 

@@ -87,7 +87,14 @@ test('second import rejected', function (): void {
 	Assert::exception(static fn() => $importer->import(Profile::Anton, rowsJson()), ImportException::class, 'Import už proběhl.');
 	Assert::count(4, $books->timeline(Profile::Anton));
 	Assert::same(4, App\Database\Row::int($db->fetchField("SELECT count FROM import_run WHERE profile = 'anton'")));
-	Assert::same(4, $importer->import(Profile::Anna, rowsJson()));
+	Assert::same(4, $importer->import(Profile::Anna, str_replace('"profile": "anton"', '"profile": "anna"', rowsJson())));
+});
+
+test('file for another profile rejected', function (): void {
+	[$importer, $books, , , $db] = importWorld();
+	Assert::exception(static fn() => $importer->import(Profile::Anna, rowsJson()), ImportException::class, 'Soubor patří jinému profilu.');
+	Assert::same([], $books->timeline(Profile::Anna));
+	Assert::same(0, App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM import_run')));
 });
 
 test('creates missing category', function (): void {
@@ -107,13 +114,16 @@ test('creates missing category', function (): void {
 test('invalid json rejected', function (): void {
 	foreach ([
 		'není json',
-		'{"year": 2024}',
+		'[{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}]',
+		'{"profile": "anton", "books": []}',
+		'{"profile": "anton"}',
+		'{"profile": "anton", "books": {"year": 2024}}',
 		'[]',
-		'[{"year": 2024, "position": 1, "title": "", "listedTitle": "x"}]',
-		'[{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}, {"year": "rok", "position": 2, "title": "Zlá", "listedTitle": "Zlá"}]',
-		'[{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}, {"year": 1066, "position": 2, "title": "Dávná", "listedTitle": "Dávná"}]',
-		'[{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}, {"year": 2027, "position": 2, "title": "Budoucí", "listedTitle": "Budoucí"}]',
-		'[{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá", "covers": [{"url": "javascript:alert(1)", "volumeId": "x"}]}]',
+		'{"profile": "anton", "books": [{"year": 2024, "position": 1, "title": "", "listedTitle": "x"}]}',
+		'{"profile": "anton", "books": [{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}, {"year": "rok", "position": 2, "title": "Zlá", "listedTitle": "Zlá"}]}',
+		'{"profile": "anton", "books": [{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}, {"year": 1066, "position": 2, "title": "Dávná", "listedTitle": "Dávná"}]}',
+		'{"profile": "anton", "books": [{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá"}, {"year": 2027, "position": 2, "title": "Budoucí", "listedTitle": "Budoucí"}]}',
+		'{"profile": "anton", "books": [{"year": 2024, "position": 1, "title": "Dobrá", "listedTitle": "Dobrá", "covers": [{"url": "javascript:alert(1)", "volumeId": "x"}]}]}',
 	] as $json) {
 		[$importer, $books, , , $db] = importWorld();
 		Assert::exception(static fn() => $importer->import(Profile::Anton, $json), ImportException::class, 'Soubor nejde načíst.');

@@ -37,7 +37,7 @@ final class Importer
 
 	public function import(Profile $profile, string $json): int
 	{
-		$rows = $this->parse($json);
+		$rows = $this->parse($profile, $json);
 
 		return $this->db->transaction(function () use ($profile, $rows): int {
 			if ($this->wasImported($profile)) {
@@ -63,10 +63,15 @@ final class Importer
 	}
 
 	/** @return list<ImportRow> */
-	private function parse(string $json): array
+	private function parse(Profile $profile, string $json): array
 	{
 		try {
-			$data = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+			$file = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+			if (!is_array($file) || array_is_list($file) || !is_string($file['profile'] ?? null)) {
+				throw new InvalidArgumentException('Import nemá profil.');
+			}
+
+			$data = $file['books'] ?? null;
 			if (!is_array($data) || !array_is_list($data) || $data === []) {
 				throw new InvalidArgumentException('Import musí být neprázdný seznam.');
 			}
@@ -93,6 +98,10 @@ final class Importer
 			}
 		} catch (JsonException | InvalidArgumentException) {
 			throw new ImportException('Soubor nejde načíst.');
+		}
+
+		if ($file['profile'] !== $profile->value) {
+			throw new ImportException('Soubor patří jinému profilu.');
 		}
 
 		usort($rows, static fn(ImportRow $a, ImportRow $b): int => [$a->year, $a->position] <=> [$b->year, $b->position]);

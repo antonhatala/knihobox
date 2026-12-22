@@ -63,7 +63,8 @@ $jsonFile = $outputReal . '/' . $profile->value . '.json';
 $done = [];
 if (is_file($jsonFile)) {
 	$previous = json_decode((string) file_get_contents($jsonFile), true);
-	foreach (is_array($previous) ? $previous : [] as $item) {
+	$previousBooks = is_array($previous) && is_array($previous['books'] ?? null) ? $previous['books'] : [];
+	foreach ($previousBooks as $item) {
 		if (is_array($item)) {
 			$row = ImportRow::fromArray($item);
 			if ($row->error === null) {
@@ -81,7 +82,7 @@ foreach ($books as $index => $book) {
 	$row = $done[$key] ?? $preparer->prepareOne($book);
 	$rows[] = $row;
 	fwrite(STDOUT, sprintf("[%d/%d] %d %s%s\n", $index + 1, $total, $book->year, $row->title, $row->error !== null ? ' (chyba)' : ''));
-	file_put_contents($jsonFile, json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+	file_put_contents($jsonFile, json_encode(['profile' => $profile->value, 'books' => $rows], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
 }
 
 file_put_contents($outputReal . '/' . $profile->value . '.md', ImportTable::render($profile->label(), $rows));

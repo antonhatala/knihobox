@@ -49,7 +49,8 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 ## Import přečtených knih
 
 - Seznamy jsou osobní data a leží mimo repo. Příprava běží lokálně:
-  `docker compose run --rm --no-deps -v "<složka se seznamy>:/seznamy:ro" -v "<výstup mimo repo>:/vystup" php php bin/import-prepare.php <anton|anna> /seznamy/<profil>.md /vystup`.
+  `docker compose run --rm --no-deps -e DATABASE_PATH=/tmp/import.db -v "<složka se seznamy>:/seznamy" php sh -c 'php bin/migrate.php > /dev/null && php bin/import-prepare.php <anton|anna> /seznamy/<profil>.md /seznamy/import'`.
+  Čistá databáze jen se základními kategoriemi zabrání tomu, aby do promptu prosákly kategorie z e2e testů.
   `--dry-run` jen spočítá knihy po letech a nic nevolá. Výstup uvnitř repozitáře skript odmítne.
 - Parser: rok je řádek `2025` nebo `### 2025`, položka volitelně začíná `1.`, `-` nebo `*`, autoři jsou tučně
   za ` - ` (více autorů spojí čárkou), `(nedočteno celé)` kdekoliv na řádku označí nedočtenou knihu. Řádky před
@@ -57,6 +58,8 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - `ImportPreparer` volá `describe` a Google Books stejně jako worker (`CatalogResolution`), JSON se zapisuje
   po každé knize a opakované spuštění přeskočí hotové řádky bez chyby. Kontrolní tabulka `{profil}.md` ukazuje
   i původní zápis ze seznamu a chybu. Opravy se dělají přímo v JSON.
+- JSON má tvar `{"profile": "anton", "books": [...]}`. Soubor jiného profilu `Importer` odmítne
+  („Soubor patří jinému profilu.“), protože import jde udělat jen jednou.
 - Nahrání: skrytá stránka `/import` (jen přihlášený profil, v menu není). `Importer` vše vloží v jedné
   transakci: rok s přesností na rok, `source=import`, `status=done`, první kandidát obálky, zámky Title, Author,
   Category a Cover, nic do fronty. Pořadí vkládání `year ASC, position ASC`, osa řadí podle `id DESC`, takže
@@ -131,7 +134,9 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   (např. `2017-03-10T03:06:48.203`, bez časové zóny, bere se jako UTC). `DELETE /{zona}/{cesta}` vrací 200
   a složku maže rekurzivně, proto `BunnyBackupStorage` přijímá jen cesty k souborům bez `..`.
 - Env: `BACKUP_STORAGE_ENDPOINT` (jen hostitel, např. `storage.bunnycdn.com`), `BACKUP_STORAGE_ZONE`,
-  `BACKUP_STORAGE_PASSWORD`. Bez nich `bin/backup.php` skončí hláškou „Zálohy nejsou nastavené“.
+  `BACKUP_STORAGE_PASSWORD`. Bez nich `bin/backup.php` skončí hláškou „Zálohy nejsou nastavené“. Vývojové
+  kontejnery je záměrně nedostanou, aby místní `bin/backup.php` nepřepsal produkční zálohu vývojovou databází.
+  Na obnovu stačí heslo zóny jen pro čtení (Read-only password).
 - Ruční záloha: v konzoli kontejneru na Bunny `su -s /bin/sh www-data -c "php /var/www/html/bin/backup.php"`.
 - Obnova lokálně (heslo zóny se načte z `.env`, nikam se nevypisuje):
 
