@@ -40,4 +40,14 @@ function runSqlFile(file) {
 	runSql(fs.readFileSync(path.join(__dirname, file), 'utf8'));
 }
 
-module.exports = { resetDb, runSql, runSqlFile };
+/**
+ * @param {string} relative
+ */
+function placePhoto(relative) {
+	const target = path.join(repoRoot, 'var/photos', relative);
+	fs.mkdirSync(path.dirname(target), { recursive: true });
+	fs.copyFileSync(path.join(repoRoot, 'tests/fixtures/cover.jpg'), target);
+	fs.chmodSync(target, 0o666);
+}
+
+module.exports = { resetDb, runSql, runSqlFile, placePhoto };

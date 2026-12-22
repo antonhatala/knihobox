@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loginAs, pathOf } = require('./helpers');
+const { switchProfile, loginAs, pathOf } = require('./helpers');
 const { resetDb, runSqlFile } = require('../db');
 
 test.beforeEach(async ({ page }) => {
@@ -80,8 +80,7 @@ test('doplnit neznámou knihu', async ({ page }) => {
 });
 
 test('cizí kniha', async ({ page }) => {
-	await page.getByRole('button', { name: 'Profil' }).click();
-	await page.locator('#profile-menu').getByRole('button', { name: 'Anna' }).click();
+	await switchProfile(page, 'Anna');
 	for (const path of ['/book/detail/101', '/book/edit/101']) {
 		const response = await page.goto(path);
 		expect(response.status()).toBe(404);

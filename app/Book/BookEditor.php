@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Book;
 
+use App\Cover\CoverCandidateRepository;
 use App\Enrichment\JobKind;
 use App\Enrichment\JobQueue;
 
@@ -12,11 +13,16 @@ final class BookEditor
 	public function __construct(
 		private readonly BookRepository $books,
 		private readonly JobQueue $queue,
+		private readonly CoverCandidateRepository $covers,
 	) {
 	}
 
 	public function apply(Book $book, BookEdit $edit): void
 	{
+		if ($edit->cover !== null) {
+			$this->assertCoverBelongs($book, $edit->cover);
+		}
+
 		$update = new BookUpdate;
 		$identityChanged = false;
 
@@ -57,6 +63,19 @@ final class BookEditor
 
 		if ($requeue) {
 			$this->queue->enqueue($book->id, JobKind::EnrichText);
+		}
+	}
+
+	private function assertCoverBelongs(Book $book, CoverChoice $choice): void
+	{
+		$valid = match ($choice->source) {
+			CoverSource::Candidate => $choice->candidateId !== null && $this->covers->find($choice->candidateId)?->bookId === $book->id,
+			CoverSource::Photo => $book->photoPath !== null && $choice->candidateId === null,
+			CoverSource::None => $choice->candidateId === null,
+		};
+
+		if (!$valid) {
+			throw new \InvalidArgumentException('Neplatná obálka.');
 		}
 	}
 }

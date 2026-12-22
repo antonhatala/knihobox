@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loginAs } = require('./helpers');
+const { switchProfile, loginAs } = require('./helpers');
 const { resetDb, runSqlFile, runSql } = require('../db');
 
 test.beforeEach(async ({ page }) => {
@@ -19,8 +19,7 @@ test('po doplnění se kniha překreslí', async ({ page }) => {
 test('stav vrací jen vlastní rozpracované knihy', async ({ page }) => {
 	const own = await page.evaluate(() => fetch('/book/status?ids=105,106,101').then((r) => r.json()));
 	expect(own).toEqual({ pending: [105, 106] });
-	await page.getByRole('button', { name: 'Profil' }).click();
-	await page.locator('#profile-menu').getByRole('button', { name: 'Anna' }).click();
+	await switchProfile(page, 'Anna');
 	const foreign = await page.evaluate(() => fetch('/book/status?ids=105,106').then((r) => r.json()));
 	expect(foreign).toEqual({ pending: [] });
 	const junk = await page.evaluate(() => fetch('/book/status?ids=abc,,-1').then((r) => r.json()));

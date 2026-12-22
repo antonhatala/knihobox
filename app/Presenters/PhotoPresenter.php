@@ -19,7 +19,12 @@ final class PhotoPresenter extends SecuredPresenter
 	public function actionShow(int $id): void
 	{
 		$photoPath = $this->books->find($id, $this->profile)->photoPath ?? $this->error();
-		$absolute = $this->photos->absolutePath($photoPath);
+		try {
+			$absolute = $this->photos->absolutePath($photoPath);
+		} catch (\InvalidArgumentException) {
+			$this->error();
+		}
+
 		if (!is_file($absolute)) {
 			$this->error();
 		}

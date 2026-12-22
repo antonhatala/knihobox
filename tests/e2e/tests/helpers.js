@@ -24,8 +24,15 @@ async function loginAs(page, name = 'Anton') {
 	await expect(page).toHaveURL(/\/$/);
 }
 
+async function switchProfile(page, name) {
+	await page.getByRole('button', { name: 'Profil' }).click();
+	await page.locator('#profile-menu').getByRole('button', { name }).click();
+	const colors = { Anton: 'rgb(47, 111, 143)', Anna: 'rgb(142, 74, 107)' };
+	await expect(page.locator('.tabbar-profile')).toHaveCSS('color', colors[name]);
+}
+
 function pathOf(page) {
 	return new URL(page.url()).pathname;
 }
 
-module.exports = { hideTracyBar, signIn, loginAs, pathOf };
+module.exports = { hideTracyBar, signIn, loginAs, switchProfile, pathOf };

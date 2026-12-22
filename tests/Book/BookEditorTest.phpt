@@ -27,11 +27,11 @@ function editorWithBook(): array
 	$db = TestDatabase::create();
 	$clock = new FakeClock;
 	$books = new BookRepository($db, $clock);
-	$id = Fixtures::readBook($books, 'Saturnin', 'Zdeněk Jirotka', date: ReadDate::fromParts(DatePrecision::Day, 2026, 11, 12));
+	$id = Fixtures::readBook($books, 'Saturnin', 'Zdeněk Jirotka', date: ReadDate::fromParts(DatePrecision::Day, 2026, 11, 12), photo: 'anton/' . str_repeat('d', 32) . '.jpg');
 	$books->update($id, (new BookUpdate)->status(EnrichmentStatus::Done)->category(1));
 	$db->execute('DELETE FROM job');
 
-	return [new BookEditor($books, new JobQueue($db, $clock)), $books, $db, $id];
+	return [new BookEditor($books, new JobQueue($db, $clock), new \App\Cover\CoverCandidateRepository($db)), $books, $db, $id];
 }
 
 /** @param array{title?: string, author?: ?string, categoryId?: ?int, readDate?: ?ReadDate, unfinished?: bool, cover?: ?CoverChoice} $o */
@@ -104,10 +104,10 @@ test('date and unfinished save without locks', function (): void {
 
 test('cover choice locks cover', function (): void {
 	[$editor, $books, , $id] = editorWithBook();
-	$editor->apply($books->get($id), sameAs($books->get($id), ['cover' => new CoverChoice(CoverSource::None, null)]));
-	Assert::same([], $books->get($id)->lockedFields);
 	$editor->apply($books->get($id), sameAs($books->get($id), ['cover' => new CoverChoice(CoverSource::Photo, null)]));
+	Assert::same([], $books->get($id)->lockedFields);
+	$editor->apply($books->get($id), sameAs($books->get($id), ['cover' => new CoverChoice(CoverSource::None, null)]));
 	$book = $books->get($id);
 	Assert::same([LockableField::Cover], $book->lockedFields);
-	Assert::same(CoverSource::Photo, $book->coverSource);
+	Assert::same(CoverSource::None, $book->coverSource);
 });

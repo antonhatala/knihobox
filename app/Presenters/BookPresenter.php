@@ -12,6 +12,7 @@ use App\Book\BookList;
 use App\Book\BookRepository;
 use App\Category\CategoryRepository;
 use App\Book\BookUpdate;
+use App\Book\CoverChoice;
 use App\Book\CoverSource;
 use App\Book\DatePrecision;
 use App\Book\LockableField;
@@ -84,6 +85,8 @@ final class BookPresenter extends SecuredPresenter
 		$this->template->book = $book;
 		$this->template->hideNav = true;
 		$this->template->categoryList = $this->categories->all();
+		$this->template->coverCandidates = $this->covers->forBook($book->id);
+		$this->template->bookCategory = $book->categoryId !== null ? $this->categories->get($book->categoryId) : null;
 		$this->template->dateLabels = $book->list === BookList::Read
 			? ReadDateControls::labels($this->getComponent('editForm'), $this->clock->now())
 			: [];
@@ -146,7 +149,7 @@ final class BookPresenter extends SecuredPresenter
 			$this->photos->delete($book->photoPath);
 		}
 
-		$this->finish('detail', ['id' => $book->id]);
+		$this->finish('edit', ['id' => $book->id]);
 	}
 
 	protected function createComponentAddForm(): Form
@@ -176,6 +179,8 @@ final class BookPresenter extends SecuredPresenter
 			$categories[$category->id] = $category->name;
 		}
 		$form->addRadioList('category', 'Kategorie', $categories);
+		$form->addRadioList('cover', 'Obálka', $this->coverItems($book))
+			->setDefaultValue(self::coverValue($book));
 
 		if ($book->list === BookList::Read) {
 			ReadDateControls::add($form, $this->clock->now(), $book->readDate);
@@ -232,7 +237,16 @@ final class BookPresenter extends SecuredPresenter
 		}
 
 		[$title, $author, $categoryId, $unfinished] = $this->identityValues($form);
-		$this->editor->apply($book, new BookEdit($title, $author, $categoryId, $readDate, $unfinished, null));
+		$cover = $form->getComponent('cover');
+		$choice = $cover instanceof \Nette\Forms\Controls\RadioList ? self::coverChoice($cover->getValue()) : null;
+		try {
+			$this->editor->apply($book, new BookEdit($title, $author, $categoryId, $readDate, $unfinished, $choice));
+		} catch (\InvalidArgumentException $e) {
+			$form->addError($e->getMessage());
+
+			return;
+		}
+
 		$this->redirect('detail', $book->id);
 	}
 
@@ -250,6 +264,43 @@ final class BookPresenter extends SecuredPresenter
 			$category === null || $category === '' ? null : (int) $category,
 			$values['unfinished'] ?? false,
 		];
+	}
+
+	/** @return array<string, string> */
+	private function coverItems(Book $book): array
+	{
+		$items = [];
+		foreach ($this->covers->forBook($book->id) as $candidate) {
+			$items['candidate-' . $candidate->id] = $candidate->publishedYear !== null ? (string) $candidate->publishedYear : 'Obálka';
+		}
+
+		if ($book->photoPath !== null) {
+			$items['photo'] = 'Moje fotka';
+		}
+
+		return $items;
+	}
+
+	private static function coverValue(Book $book): ?string
+	{
+		return match ($book->coverSource) {
+			CoverSource::Candidate => $book->coverCandidateId !== null ? 'candidate-' . $book->coverCandidateId : null,
+			CoverSource::Photo => $book->photoPath !== null ? 'photo' : null,
+			CoverSource::None => null,
+		};
+	}
+
+	private static function coverChoice(mixed $value): ?CoverChoice
+	{
+		if ($value === 'photo') {
+			return new CoverChoice(CoverSource::Photo, null);
+		}
+
+		if (is_string($value) && preg_match('/^candidate-(\d+)$/D', $value, $m) === 1) {
+			return new CoverChoice(CoverSource::Candidate, (int) $m[1]);
+		}
+
+		return null;
 	}
 
 	private function storeUploadedPhoto(): ?string

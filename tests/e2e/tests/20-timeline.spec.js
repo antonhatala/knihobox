@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { loginAs } = require('./helpers');
+const { switchProfile, loginAs } = require('./helpers');
 const { resetDb, runSqlFile } = require('../db');
 
 test.beforeEach(async ({ page }) => {
@@ -47,7 +47,7 @@ test('doplňuje se', async ({ page }) => {
 
 test('nepodařilo se', async ({ page }) => {
 	const failed = row(page, 107);
-	await expect(failed.getByText('Neznámá kniha')).toBeVisible();
+	await expect(failed.locator('.timeline-title')).toHaveText('Neznámá kniha');
 	await expect(failed.getByText('Obálku se nepodařilo přečíst')).toBeVisible();
 	await expect(failed.getByRole('link', { name: 'Doplnit' })).toHaveAttribute('href', '/book/edit/107');
 	const manual = row(page, 108);
@@ -67,8 +67,7 @@ test('barva kategorie', async ({ page }) => {
 });
 
 test('prázdná osa', async ({ page }) => {
-	await page.getByRole('button', { name: 'Profil' }).click();
-	await page.locator('#profile-menu').getByRole('button', { name: 'Anna' }).click();
+	await switchProfile(page, 'Anna');
 	await expect(page.getByText('Zatím žádná kniha')).toBeVisible();
 	await expect(page.locator('main').getByRole('button', { name: 'Přidat knihu' })).toBeVisible();
 });

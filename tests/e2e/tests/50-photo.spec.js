@@ -1,6 +1,6 @@
 const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { loginAs } = require('./helpers');
+const { switchProfile, loginAs } = require('./helpers');
 const { resetDb } = require('../db');
 
 const cover = path.join(__dirname, '../../fixtures/cover.jpg');
@@ -60,8 +60,7 @@ test('cizí fotka', async ({ page }) => {
 	await expect(page.locator('.timeline-row').first()).toBeVisible();
 	const id = await page.locator('.timeline-row').first().getAttribute('data-book-id');
 	await page.goto('/');
-	await page.getByRole('button', { name: 'Profil' }).click();
-	await page.locator('#profile-menu').getByRole('button', { name: 'Anna' }).click();
+	await switchProfile(page, 'Anna');
 	const response = await page.goto(`/photo/show/${id}`);
 	expect(response.status()).toBe(404);
 });
@@ -81,8 +80,8 @@ test('výměna fotky', async ({ page }) => {
 		return { status: r.status, json: await r.json() };
 	}, id);
 	expect(result.status).toBe(200);
-	expect(result.json.redirect).toContain(`/book/detail/${id}`);
-	await page.goto(result.json.redirect);
+	expect(result.json.redirect).toContain(`/book/edit/${id}`);
+	await page.goto(`/book/detail/${id}`);
 	const after = await page.locator('main img').getAttribute('src');
 	expect(after).not.toBe(before);
 });

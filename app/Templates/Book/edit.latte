@@ -1,4 +1,5 @@
 {import '../_datePicker.latte'}
+{import '../_cover.latte'}
 {block content}
 {var $isRead = $book->list === App\Book\BookList::Read}
 <div class="edit-bar">
@@ -9,6 +10,36 @@
 
 <form n:name="editForm" class="mt-4 flex flex-col gap-4 pb-10" data-once>
 	<p n:foreach="$form->getOwnErrors() as $error" class="field-error" role="alert">{$error}</p>
+	<fieldset>
+		<legend class="field-label">Obálka</legend>
+		<div class="cover-picker">
+			{foreach $coverCandidates as $candidate}
+				<label class="cover-option">
+					<input n:name="cover:'candidate-' . $candidate->id">
+					<span class="cover-option-image">
+						<img src="{$candidate->url}" alt="" loading="lazy" referrerpolicy="no-referrer" class="cover h-full w-full">
+						{include coverGenerated, book: $book, category: $bookCategory, size: 'tile', hidden: true}
+						<span class="cover-option-check">{include icon, name: check, class: 'h-3.5 w-3.5'}</span>
+					</span>
+					<span class="cover-option-label">{$candidate->publishedYear ?? 'Obálka'}</span>
+				</label>
+			{/foreach}
+			<label n:if="$book->photoPath !== null" class="cover-option">
+				<input n:name="cover:photo">
+				<span class="cover-option-image">
+					<img src="{link Photo:show $book->id, v: substr(basename($book->photoPath), 0, 8)}" alt="" loading="lazy" class="cover h-full w-full">
+					<span class="cover-option-check">{include icon, name: check, class: 'h-3.5 w-3.5'}</span>
+				</span>
+				<span class="cover-option-label">Moje fotka</span>
+			</label>
+			<label class="cover-option">
+				<span class="cover-option-image cover-option-camera">{include icon, name: camera, class: 'h-5 w-5'}</span>
+				<span class="cover-option-label">Vyfotit</span>
+				<input type="file" accept="image/*" capture="environment" class="sr-only" data-photo-input data-book-id="{$book->id}" data-upload-url="{link replacePhoto}">
+			</label>
+		</div>
+		<p class="field-error hidden" role="alert" data-photo-error></p>
+	</fieldset>
 	<div>
 		<label n:name="title" class="field-label">Název</label>
 		<input n:name="title" n:class="input, $form['title']->hasErrors() ? input-invalid" autocomplete="off">

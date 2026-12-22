@@ -1,18 +1,25 @@
+{define coverGenerated, App\Book\Book $book, ?App\Category\Category $category, string $size, bool $hidden = false}
+{var $bg = $book->status === App\Book\EnrichmentStatus::Pending ? '#ECEAE6' : ($category?->color ?? '#D6D3D1')}
+<span class="cover cover-{$size} cover-fallback cover-generated" style="background-color: {$bg|cssColor|noescape}; color: {$bg|inkOn|noescape}" n:attr="hidden => $hidden">
+	<span class="cover-title">{$book->title ?? 'Neznámá kniha'}</span>
+	<span n:if="$book->author !== null" class="cover-author">{$book->author}</span>
+</span>
+{/define}
+
 {define cover, App\Book\Book $book, ?App\Category\Category $category, ?string $candidateUrl, string $size = 'sm'}
 {var $pendingPhoto = $book->status === App\Book\EnrichmentStatus::Pending && $book->source === App\Book\BookSource::Photo}
-{if $book->coverSource === App\Book\CoverSource::Photo && $book->photoPath !== null && !($pendingPhoto && $size === 'sm')}
-	<img src="{link Photo:show $book->id, v: substr(basename($book->photoPath), 0, 8)}" alt="" loading="lazy" class="cover cover-{$size}">
+{var $photoUrl = $book->photoPath !== null ? $presenter->link('Photo:show', ['id' => $book->id, 'v' => substr(basename($book->photoPath), 0, 8)]) : null}
+{if $book->coverSource === App\Book\CoverSource::Photo && $photoUrl !== null && !($pendingPhoto && $size === 'sm')}
+	<img src="{$photoUrl}" alt="" loading="lazy" class="cover cover-{$size}">
+	{include coverGenerated, book: $book, category: $category, size: $size, hidden: true}
 {elseif $candidateUrl !== null && $book->coverSource === App\Book\CoverSource::Candidate}
-	<img src="{$candidateUrl}" alt="" loading="lazy" referrerpolicy="no-referrer" class="cover cover-{$size}">
+	<img src="{$candidateUrl}" alt="" loading="lazy" referrerpolicy="no-referrer" class="cover cover-{$size}" n:attr="data-fallback => $photoUrl">
+	{include coverGenerated, book: $book, category: $category, size: $size, hidden: true}
 {elseif $pendingPhoto}
 	<span class="cover cover-{$size} cover-pending">{include icon, name: camera, class: 'h-5 w-5'}</span>
 {elseif $book->title === null}
 	<span class="cover cover-{$size} cover-pending">{include icon, name: image, class: 'h-5 w-5'}</span>
 {else}
-	{var $bg = $book->status === App\Book\EnrichmentStatus::Pending ? '#ECEAE6' : ($category?->color ?? '#D6D3D1')}
-	<span class="cover cover-{$size} cover-fallback" style="background-color: {$bg|cssColor|noescape}; color: {$bg|inkOn|noescape}">
-		<span class="cover-title">{$book->title}</span>
-		<span n:if="$book->author !== null" class="cover-author">{$book->author}</span>
-	</span>
+	{include coverGenerated, book: $book, category: $category, size: $size}
 {/if}
 {/define}

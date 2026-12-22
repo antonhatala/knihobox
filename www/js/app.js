@@ -150,3 +150,28 @@ function watchPending() {
 }
 
 watchPending();
+
+function coverFailed(img) {
+	if (img.dataset.fallback && img.dataset.fellBack !== '1') {
+		img.dataset.fellBack = '1';
+		img.src = img.dataset.fallback;
+		return;
+	}
+	const generated = img.nextElementSibling;
+	if (generated?.classList.contains('cover-generated')) {
+		img.hidden = true;
+		generated.hidden = false;
+	}
+}
+
+document.addEventListener('error', (event) => {
+	if (event.target instanceof HTMLImageElement && event.target.classList.contains('cover')) {
+		coverFailed(event.target);
+	}
+}, true);
+
+document.querySelectorAll('img.cover').forEach((img) => {
+	if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+		coverFailed(img);
+	}
+});
