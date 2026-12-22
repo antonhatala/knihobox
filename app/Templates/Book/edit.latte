@@ -1,3 +1,50 @@
+{import '../_datePicker.latte'}
 {block content}
-<h1 class="font-serif text-[2rem] font-extrabold">Upravit</h1>
+{var $isRead = $book->list === App\Book\BookList::Read}
+<div class="edit-bar">
+	<a n:href="detail $book->id" class="text-[0.9375rem] text-muted">Zrušit</a>
+	<h1 class="text-[0.9375rem] font-semibold">Upravit knihu</h1>
+	<button type="submit" form="frm-editForm" name="send" class="text-[0.9375rem] font-bold text-accent">Uložit</button>
+</div>
+
+<form n:name="editForm" class="mt-4 flex flex-col gap-4 pb-10" data-once>
+	<p n:foreach="$form->getOwnErrors() as $error" class="field-error" role="alert">{$error}</p>
+	<div>
+		<label n:name="title" class="field-label">Název</label>
+		<input n:name="title" n:class="input, $form['title']->hasErrors() ? input-invalid" autocomplete="off">
+		<p n:foreach="$form['title']->getErrors() as $error" class="field-error" role="alert">{$error}</p>
+	</div>
+	<div>
+		<label n:name="author" class="field-label">Autor</label>
+		<input n:name="author" class="input" autocomplete="off">
+	</div>
+	<fieldset>
+		<legend class="field-label">Kategorie</legend>
+		<div class="flex flex-wrap gap-2">
+			<label n:foreach="$categoryList as $category" class="chip">
+				<input n:name="category:$category->id">
+				<span class="h-2 w-2 rounded-full" style="background-color: {$category->color|cssColor|noescape}"></span>
+				<span>{$category->name}</span>
+			</label>
+		</div>
+	</fieldset>
+
+	{if $isRead}
+		{include datePicker, form: $form, dateLabels: $dateLabels}
+	{/if}
+</form>
+
+<div class="flex justify-center pb-8">
+	<button type="button" class="text-[0.9375rem] font-semibold text-danger" data-dialog-open="delete-dialog">{$isRead ? 'Smazat knihu' : 'Smazat z přání'}</button>
+</div>
+
+<dialog id="delete-dialog" class="confirm" aria-labelledby="delete-title">
+	<h2 id="delete-title" class="font-serif text-xl font-bold">{$isRead ? 'Smazat knihu' : 'Smazat z přání'} {$book->title ?? 'Neznámá kniha'}?</h2>
+	<form method="post" action="{link delete $book->id}" class="mt-5">
+		<button type="submit" class="btn-danger">Smazat</button>
+	</form>
+	<form method="dialog" class="mt-2.5">
+		<button type="submit" class="btn-secondary">Zrušit</button>
+	</form>
+</dialog>
 {/block}

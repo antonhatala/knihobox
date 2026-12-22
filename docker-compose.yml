@@ -48,6 +48,7 @@ services:
       - .:/app
     environment:
       BASE_URL: http://localhost:80
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
     network_mode: "service:nginx"
     depends_on:
       - nginx

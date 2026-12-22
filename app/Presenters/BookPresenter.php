@@ -4,21 +4,32 @@ declare(strict_types=1);
 
 namespace App\Presenters;
 
+use App\Book\Book;
 use App\Book\BookCreator;
+use App\Book\BookEdit;
+use App\Book\BookEditor;
 use App\Book\BookList;
-use App\Book\ReadDateInput;
+use App\Book\BookRepository;
+use App\Category\CategoryRepository;
+use App\Cover\CoverCandidateRepository;
 use App\Forms\FormFactory;
+use App\Forms\ReadDateControls;
 use App\Support\Clock;
-use App\Support\CzechDate;
+use Nette\Application\Attributes\Requires;
 use Nette\Application\UI\Form;
-use Nette\Forms\Controls\BaseControl;
 
 final class BookPresenter extends SecuredPresenter
 {
 	private BookList $list = BookList::Read;
 
+	private ?Book $book = null;
+
 	public function __construct(
 		private readonly BookCreator $creator,
+		private readonly BookEditor $editor,
+		private readonly BookRepository $books,
+		private readonly CategoryRepository $categories,
+		private readonly CoverCandidateRepository $covers,
 		private readonly FormFactory $formFactory,
 		private readonly Clock $clock,
 	) {
@@ -33,38 +44,54 @@ final class BookPresenter extends SecuredPresenter
 	{
 		$this->template->list = $this->list;
 		$this->template->hideNav = true;
-		$this->template->dateLabels = $this->list === BookList::Read ? $this->dateLabels($this->getComponent('addForm')) : [];
+		$this->template->dateLabels = $this->list === BookList::Read
+			? ReadDateControls::labels($this->getComponent('addForm'), $this->clock->now())
+			: [];
 	}
 
-	public function renderEdit(int $id): void
+	public function actionDetail(int $id): void
 	{
-		$this->template->bookId = $id;
+		$this->book = $this->loadBook($id);
+	}
+
+	public function renderDetail(): void
+	{
+		$book = $this->requireBook();
+		$this->template->book = $book;
+		$this->template->category = $book->categoryId !== null ? $this->categories->get($book->categoryId) : null;
+		$this->template->candidateUrl = $this->candidateUrl($book);
+	}
+
+	public function actionEdit(int $id): void
+	{
+		$this->book = $this->loadBook($id);
+		$this->list = $this->book->list;
+	}
+
+	public function renderEdit(): void
+	{
+		$book = $this->requireBook();
+		$this->template->book = $book;
+		$this->template->hideNav = true;
+		$this->template->categoryList = $this->categories->all();
+		$this->template->dateLabels = $book->list === BookList::Read
+			? ReadDateControls::labels($this->getComponent('editForm'), $this->clock->now())
+			: [];
+	}
+
+	#[Requires(methods: 'POST', sameOrigin: true)]
+	public function actionDelete(int $id): void
+	{
+		$book = $this->books->delete($id, $this->profile) ?? $this->error();
+		$this->redirect($book->list === BookList::Read ? 'Timeline:default' : 'Wish:default');
 	}
 
 	protected function createComponentAddForm(): Form
 	{
-		$today = $this->clock->now();
 		$form = $this->formFactory->create();
-		$form->addText('title', 'Název')
-			->setRequired('Vyplň název.')
-			->addRule($form::MaxLength, null, 300);
-		$form->addText('author', 'Autor')
-			->addRule($form::MaxLength, null, 300);
-
+		$this->addIdentityControls($form);
 		if ($this->list === BookList::Read) {
-			$form->addRadioList('precision', 'Dočteno', ['day' => 'Přesně', 'month' => 'Jen měsíc', 'year' => 'Jen rok'])
-				->setDefaultValue('day');
-			$form->addText('day')
-				->setHtmlType('date')
-				->setHtmlAttribute('max', $today->format('Y-m-d'))
-				->setDefaultValue($today->format('Y-m-d'));
-			$form->addText('month')
-				->setHtmlType('month')
-				->setHtmlAttribute('max', $today->format('Y-m'))
-				->setDefaultValue($today->format('Y-m'));
-			$years = range((int) $today->format('Y'), ReadDateInput::MinYear);
-			$form->addSelect('year', null, array_combine($years, array_map(strval(...), $years)))
-				->setDefaultValue((int) $today->format('Y'));
+			ReadDateControls::add($form, $this->clock->now());
 			$form->addCheckbox('unfinished', 'Nedočteno');
 		}
 
@@ -76,61 +103,104 @@ final class BookPresenter extends SecuredPresenter
 		return $form;
 	}
 
-	/** @return array{day: string, month: string, year: string} */
-	private function dateLabels(Form $form): array
+	protected function createComponentEditForm(): Form
 	{
-		$today = $this->clock->now();
-		$labels = [];
-		foreach (['day' => 'Y-m-d', 'month' => 'Y-m', 'year' => 'Y'] as $precision => $format) {
-			$control = $form->getComponent($precision);
-			$value = $control instanceof \Nette\Forms\Control ? $control->getValue() : null;
-			$value = is_scalar($value) ? (string) $value : null;
-			try {
-				$date = ReadDateInput::parse($precision, $value, $value, $value, $today);
-			} catch (\InvalidArgumentException) {
-				$date = ReadDateInput::parse($precision, $today->format('Y-m-d'), $today->format('Y-m'), $today->format('Y'), $today);
-			}
-			$labels[$precision] = CzechDate::formLabel($date, $today);
+		$book = $this->requireBook();
+		$form = $this->formFactory->create();
+		$this->addIdentityControls($form);
+		$categories = [];
+		foreach ($this->categories->all() as $category) {
+			$categories[$category->id] = $category->name;
+		}
+		$form->addRadioList('category', 'Kategorie', $categories);
+
+		if ($book->list === BookList::Read) {
+			ReadDateControls::add($form, $this->clock->now(), $book->readDate);
+			$form->addCheckbox('unfinished', 'Nedočteno');
 		}
 
-		return $labels;
+		$form->addSubmit('send', 'Uložit');
+		$form->setDefaults([
+			'title' => $book->title,
+			'author' => $book->author,
+			'category' => $book->categoryId,
+			'unfinished' => $book->unfinished,
+		]);
+		$form->onSuccess[] = function (Form $form): void {
+			$this->editFormSucceeded($form);
+		};
+
+		return $form;
+	}
+
+	private function addIdentityControls(Form $form): void
+	{
+		$form->addText('title', 'Název')
+			->setRequired('Vyplň název.')
+			->addRule($form::MaxLength, null, 300);
+		$form->addText('author', 'Autor')
+			->addRule($form::MaxLength, null, 300);
 	}
 
 	private function addFormSucceeded(Form $form): void
 	{
-		/** @var array{title: string, author: string, precision?: string, day?: string, month?: string, year?: int|string, unfinished?: bool} $values */
-		$values = $form->getValues('array');
 		$readDate = null;
-
 		if ($this->list === BookList::Read) {
-			try {
-				$readDate = ReadDateInput::parse(
-					$values['precision'] ?? 'day',
-					$values['day'] ?? null,
-					$values['month'] ?? null,
-					isset($values['year']) ? (string) $values['year'] : null,
-					$this->clock->now(),
-				);
-			} catch (\InvalidArgumentException $e) {
-				$control = $form->getComponent($values['precision'] ?? 'day', false);
-				if ($control instanceof BaseControl) {
-					$control->addError($e->getMessage());
-				}
-
+			$readDate = ReadDateControls::parse($form, $this->clock->now());
+			if ($readDate === null) {
 				return;
 			}
 		}
 
+		[$title, $author, , $unfinished] = $this->identityValues($form);
+		$this->creator->addManual($this->profile, $this->list, $title, $author, $readDate, $unfinished);
+		$this->redirect($this->list === BookList::Read ? 'Timeline:default' : 'Wish:default');
+	}
+
+	private function editFormSucceeded(Form $form): void
+	{
+		$book = $this->requireBook();
+		$readDate = null;
+		if ($book->list === BookList::Read) {
+			$readDate = ReadDateControls::parse($form, $this->clock->now());
+			if ($readDate === null) {
+				return;
+			}
+		}
+
+		[$title, $author, $categoryId, $unfinished] = $this->identityValues($form);
+		$this->editor->apply($book, new BookEdit($title, $author, $categoryId, $readDate, $unfinished, null));
+		$this->redirect('detail', $book->id);
+	}
+
+	/** @return array{string, ?string, ?int, bool} */
+	private function identityValues(Form $form): array
+	{
+		/** @var array{title: string, author: string, category?: int|string|null, unfinished?: bool} $values */
+		$values = $form->getValues('array');
 		$author = trim($values['author']);
-		$this->creator->addManual(
-			$this->profile,
-			$this->list,
+		$category = $values['category'] ?? null;
+
+		return [
 			trim($values['title']),
 			$author === '' ? null : $author,
-			$readDate,
+			$category === null || $category === '' ? null : (int) $category,
 			$values['unfinished'] ?? false,
-		);
+		];
+	}
 
-		$this->redirect($this->list === BookList::Read ? 'Timeline:default' : 'Wish:default');
+	private function loadBook(int $id): Book
+	{
+		return $this->books->find($id, $this->profile) ?? $this->error();
+	}
+
+	private function requireBook(): Book
+	{
+		return $this->book ?? $this->error();
+	}
+
+	private function candidateUrl(Book $book): ?string
+	{
+		return $book->coverCandidateId !== null ? $this->covers->find($book->coverCandidateId)?->url : null;
 	}
 }

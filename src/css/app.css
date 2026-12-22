@@ -164,7 +164,7 @@
 	}
 
 	.cover-fallback {
-		@apply flex flex-col justify-between p-1.5;
+		@apply flex flex-col justify-between p-1.5 text-left;
 	}
 
 	.cover-title {
@@ -347,6 +347,68 @@
 
 	.sheet-close {
 		@apply inline-flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white;
+	}
+
+	.timeline-link {
+		@apply absolute inset-0 z-[1] rounded-xl;
+	}
+
+	.info-card {
+		@apply flex flex-col rounded-2xl bg-surface px-4;
+	}
+
+	.info-row {
+		@apply flex items-center justify-between gap-4 py-3.5 text-[0.9375rem];
+	}
+
+	.info-row + .info-row {
+		@apply border-t border-line/60;
+	}
+
+	.info-row dt {
+		@apply text-[0.8125rem] text-muted;
+	}
+
+	.info-row dd {
+		@apply text-right font-semibold;
+	}
+
+	.edit-bar {
+		@apply flex items-center justify-between pb-1;
+	}
+
+	.chip {
+		@apply relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[0.8125rem] font-medium;
+	}
+
+	.chip input {
+		@apply sr-only;
+	}
+
+	.chip:has(input:checked) {
+		@apply border-accent bg-tint;
+		box-shadow: inset 0 0 0 1px var(--color-accent);
+	}
+
+	.chip:has(input:focus-visible) {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.confirm {
+		@apply m-auto w-[calc(100%-3rem)] max-w-sm rounded-[22px] bg-white p-5 text-center text-ink shadow-xl;
+	}
+
+	.confirm::backdrop {
+		background: rgba(0, 0, 0, 0.35);
+	}
+
+	.btn-danger {
+		@apply inline-flex h-12 w-full items-center justify-center rounded-xl bg-danger text-base font-semibold text-white;
+	}
+
+	.btn-secondary {
+		@apply inline-flex h-12 w-full items-center justify-center rounded-xl border border-line bg-white text-base font-semibold text-ink;
 	}
 
 	.profile-menu {

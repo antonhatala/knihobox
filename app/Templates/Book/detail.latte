@@ -1,0 +1,34 @@
+{import '../_cover.latte'}
+{block content}
+{var $isRead = $book->list === App\Book\BookList::Read}
+<div class="flex items-center justify-between">
+	<a n:href="$isRead ? 'Timeline:default' : 'Wish:default'" class="inline-flex items-center gap-1 text-[0.9375rem] font-medium text-accent">{include icon, name: chevronLeft, class: 'h-5 w-5'}{$isRead ? 'Osa' : 'Přání'}</a>
+	<a n:href="edit $book->id" class="btn-pill">{include icon, name: pencil, class: 'h-4 w-4'}Upravit</a>
+</div>
+
+<div class="mt-6 flex flex-col items-center text-center">
+	<div class="shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
+		{include cover, book: $book, category: $category, candidateUrl: $candidateUrl, size: 'lg'}
+	</div>
+	<h1 class="mt-7 font-serif text-[1.75rem] font-extrabold leading-tight">{$book->title ?? 'Neznámá kniha'}</h1>
+	<p n:if="$book->author !== null" class="mt-1 text-[0.9375rem] text-muted">{$book->author}</p>
+	<span n:if="$book->unfinished" class="tag mt-3 self-center">Nedočteno</span>
+</div>
+
+<dl class="info-card mt-6">
+	<div class="info-row">
+		<dt>Kategorie</dt>
+		<dd class="flex items-center gap-1.5">
+			{if $book->status === App\Book\EnrichmentStatus::Pending && $category === null}
+				Doplňuje se…
+			{else}
+				<span class="h-2 w-2 rounded-full" style="background-color: {$category?->color|cssColor|noescape}"></span>{$category?->name ?? 'Bez kategorie'}
+			{/if}
+		</dd>
+	</div>
+	<div n:if="$isRead && $book->readDate !== null" class="info-row">
+		<dt>Dočteno</dt>
+		<dd>{$book->readDate|czechLong}</dd>
+	</div>
+</dl>
+{/block}

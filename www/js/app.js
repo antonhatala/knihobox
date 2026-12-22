@@ -29,6 +29,11 @@ document.addEventListener('click', (event) => {
 		input.type = input.type === 'password' ? 'text' : 'password';
 	}
 
+	const opener = event.target.closest('[data-dialog-open]');
+	if (opener) {
+		document.getElementById(opener.dataset.dialogOpen)?.showModal();
+	}
+
 	if (event.target.closest('[data-add-open]')) {
 		document.getElementById('add-sheet')?.showModal();
 	}

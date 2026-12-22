@@ -17,6 +17,7 @@
 		</div>
 		<ol class="timeline">
 			<li n:foreach="$year->books as $book" class="timeline-row" data-book-id="{$book->id}">
+				<a n:href="Book:detail $book->id" class="timeline-link" aria-label="{$book->title ?? 'Neznámá kniha'}"></a>
 				{var $category = $book->categoryId !== null ? ($categories[$book->categoryId] ?? null) : null}
 				{var $pending = $book->status === App\Book\EnrichmentStatus::Pending}
 				{var $failed = $book->status === App\Book\EnrichmentStatus::Failed}
@@ -50,7 +51,7 @@
 						{/if}
 					{/if}
 					<span n:if="$book->unfinished" class="tag mt-1">Nedočteno</span>
-					<a n:if="$failed" n:href="Book:edit $book->id" class="btn-pill mt-1.5 self-start">Doplnit</a>
+					<a n:if="$failed" n:href="Book:edit $book->id" class="btn-pill relative z-10 mt-1.5 self-start">Doplnit</a>
 				</div>
 			</li>
 		</ol>
