@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { loginAs, switchProfile } = require('./helpers');
-const { resetDb, runSqlFile } = require('../db');
+const { resetDb, runSql, runSqlFile } = require('../db');
 
 test.beforeEach(async ({ page }) => {
 	resetDb();
@@ -46,4 +46,16 @@ test('bez knih', async ({ page }) => {
 	await expect(page.getByText('knih celkem')).toBeVisible();
 	await expect(page.getByText('Zatím žádná kniha')).toBeVisible();
 	await expect(page.getByText('Co nejradši čtu')).toHaveCount(0);
+});
+
+test('skloňování celkového počtu', async ({ page }) => {
+	await switchProfile(page, 'Anna');
+	runSql(`INSERT INTO book (profile, list, title, author, read_on, read_precision, unfinished, status, source, cover_source, locked_fields, created_at, updated_at) VALUES ('anna', 'read', 'Vymyšlená první', 'Autorka', '2026-03-01', 'day', 0, 'done', 'manual', 'none', '[]', '2026-03-01T10:00:00+01:00', '2026-03-01T10:00:00+01:00')`);
+	await page.goto('/stats');
+	await expect(page.locator('.stats-total')).toHaveText('1');
+	await expect(page.getByText('kniha celkem', { exact: true })).toBeVisible();
+	runSql(`INSERT INTO book (profile, list, title, author, read_on, read_precision, unfinished, status, source, cover_source, locked_fields, created_at, updated_at) VALUES ('anna', 'read', 'Vymyšlená druhá', 'Autorka', '2026-04-01', 'day', 0, 'done', 'manual', 'none', '[]', '2026-04-01T10:00:00+01:00', '2026-04-01T10:00:00+01:00')`);
+	await page.goto('/stats');
+	await expect(page.locator('.stats-total')).toHaveText('2');
+	await expect(page.getByText('knihy celkem', { exact: true })).toBeVisible();
 });
