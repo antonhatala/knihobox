@@ -58,15 +58,3 @@ test('cover candidates are replaced in order', function (): void {
 	Assert::same([0, 1], array_map(static fn(CoverCandidate $c): int => $c->position, $saved));
 	Assert::same(2022, $saved[0]->publishedYear);
 });
-
-test('candidate urls are looked up by id in one call', function (): void {
-	$db = TestDatabase::create();
-	$bookId = \Tests\Helpers\Fixtures::readBook(new BookRepository($db, new FakeClock));
-	$repo = new CoverCandidateRepository($db);
-	$saved = $repo->replace($bookId, [
-		['url' => 'https://x/a', 'volumeId' => 'a', 'publishedYear' => null],
-		['url' => 'https://x/b', 'volumeId' => 'b', 'publishedYear' => 2001],
-	]);
-	Assert::same([$saved[1]->id => 'https://x/b'], $repo->urlsByIds([$saved[1]->id, 999]));
-	Assert::same([], $repo->urlsByIds([]));
-});

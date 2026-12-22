@@ -21,6 +21,7 @@ function resetDb() {
 	db.close();
 	fs.chmodSync(dbFile, 0o666);
 	fs.rmSync(path.join(repoRoot, 'temp/login-throttle.json'), { force: true });
+	fs.rmSync(path.join(repoRoot, 'var/covers'), { recursive: true, force: true });
 }
 
 /**
@@ -50,4 +51,14 @@ function placePhoto(relative) {
 	fs.chmodSync(target, 0o666);
 }
 
-module.exports = { resetDb, runSql, runSqlFile, placePhoto };
+/**
+ * @param {string} name
+ */
+function placeCover(name) {
+	const target = path.join(repoRoot, 'var/covers', name);
+	fs.mkdirSync(path.dirname(target), { recursive: true });
+	fs.copyFileSync(path.join(repoRoot, 'tests/fixtures/cover.jpg'), target);
+	fs.chmodSync(target, 0o666);
+}
+
+module.exports = { resetDb, runSql, runSqlFile, placePhoto, placeCover };

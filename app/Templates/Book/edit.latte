@@ -18,7 +18,7 @@
 				<label class="cover-option">
 					<input n:name="cover:'candidate-' . $candidate->id">
 					<span class="cover-option-image">
-						<img src="{$candidate->url}" alt="" loading="lazy" referrerpolicy="no-referrer" class="cover h-full w-full">
+						<img src="{$coverLinks[$candidate->id]}" alt="" loading="lazy" class="cover h-full w-full">
 						{include coverGenerated, book: $book, category: $bookCategory, size: 'tile', hidden: true}
 						<span class="cover-option-check">{include icon, name: check, class: 'h-3.5 w-3.5'}</span>
 					</span>

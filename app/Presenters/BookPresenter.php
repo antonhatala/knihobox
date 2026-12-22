@@ -89,7 +89,10 @@ final class BookPresenter extends SecuredPresenter
 		$this->template->book = $book;
 		$this->template->hideNav = true;
 		$this->template->categoryList = $this->categories->all();
-		$this->template->coverCandidates = $this->covers->forBook($book->id);
+		$candidates = $this->covers->forBook($book->id);
+		$coverLinks = $this->coverLinks($this->covers, array_map(static fn($candidate): int => $candidate->id, $candidates));
+		$this->template->coverCandidates = array_values(array_filter($candidates, static fn($candidate): bool => isset($coverLinks[$candidate->id])));
+		$this->template->coverLinks = $coverLinks;
 		$this->template->bookCategory = $book->categoryId !== null ? $this->categories->get($book->categoryId) : null;
 		$this->template->dateLabels = $book->list === BookList::Read
 			? ReadDateControls::labels($this->getComponent('editForm'), $this->clock->now())
@@ -378,6 +381,6 @@ final class BookPresenter extends SecuredPresenter
 
 	private function candidateUrl(Book $book): ?string
 	{
-		return $book->coverCandidateId !== null ? $this->covers->find($book->coverCandidateId)?->url : null;
+		return $book->coverCandidateId !== null ? ($this->coverLinks($this->covers, [$book->coverCandidateId])[$book->coverCandidateId] ?? null) : null;
 	}
 }

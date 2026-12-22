@@ -1,19 +1,15 @@
-const fs = require('fs');
-const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { loginAs } = require('./helpers');
-const { resetDb, runSqlFile, placePhoto } = require('../db');
-
-const jpeg = fs.readFileSync(path.join(__dirname, '../../fixtures/cover.jpg'));
+const { loginAs, switchProfile } = require('./helpers');
+const { resetDb, runSqlFile, placePhoto, placeCover } = require('../db');
 
 test.beforeEach(async ({ page }) => {
 	resetDb();
 	runSqlFile('seed-covers.sql');
 	placePhoto('anton/e2e00000000000000000000000000201.jpg');
 	placePhoto('anton/e2e00000000000000000000000000202.jpg');
-	await page.route('https://books.google.com/**', (route) => (route.request().url().includes('nonexistent')
-		? route.fulfill({ status: 404, body: '' })
-		: route.fulfill({ status: 200, contentType: 'image/jpeg', body: jpeg })));
+	for (const id of [301, 302, 303]) {
+		placeCover(`e2e00000000000000000000000000${id}.jpg`);
+	}
 	await loginAs(page, 'Anton');
 });
 
@@ -38,7 +34,15 @@ test('změna obálky', async ({ page }) => {
 	await expect(page.locator('.cover-picker').getByRole('radio', { name: 'Moje fotka' })).toBeChecked();
 	await page.locator('.cover-picker').getByText('1990', { exact: true }).click();
 	await page.getByRole('button', { name: 'Uložit' }).click();
-	await expect(page.locator('main img.cover')).toHaveAttribute('src', 'https://books.google.com/e2e-cover-1990');
+	const cover = page.locator('main img.cover');
+	await expect(cover).toHaveAttribute('src', /^\/cover\/show\/303\?v=e2e00000$/);
+	await expect.poll(() => cover.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('cizí obálka vrací 404', async ({ page }) => {
+	expect((await page.request.get('/cover/show/301')).status()).toBe(200);
+	await switchProfile(page, 'Anna');
+	expect((await page.request.get('/cover/show/301')).status()).toBe(404);
 });
 
 test('nedostupná obálka', async ({ page }) => {

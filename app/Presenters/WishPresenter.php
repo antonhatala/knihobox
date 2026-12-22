@@ -44,7 +44,7 @@ final class WishPresenter extends SecuredPresenter
 
 		$this->template->wishes = $wishes;
 		$this->template->categories = $categories;
-		$this->template->coverUrls = $this->covers->urlsByIds($candidateIds);
+		$this->template->coverUrls = $this->coverLinks($this->covers, $candidateIds);
 	}
 
 	#[Requires(methods: 'POST', sameOrigin: true)]

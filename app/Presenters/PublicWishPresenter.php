@@ -8,6 +8,7 @@ use App\Book\BookList;
 use App\Book\BookRepository;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
+use App\Cover\CoverFiles;
 use App\Cover\PhotoStorage;
 use App\Profile\Profile;
 use App\Wish\ReservationRateLimit;
@@ -30,6 +31,7 @@ final class PublicWishPresenter extends BasePresenter
 		private readonly CategoryRepository $categories,
 		private readonly CoverCandidateRepository $covers,
 		private readonly PhotoStorage $photos,
+		private readonly CoverFiles $files,
 		private readonly ReservationService $reservations,
 		private readonly ReservationRateLimit $rateLimit,
 	) {
@@ -82,7 +84,7 @@ final class PublicWishPresenter extends BasePresenter
 		$this->template->owner = $this->owner;
 		$this->template->wishes = $wishes;
 		$this->template->categories = $categories;
-		$this->template->coverUrls = $this->covers->urlsByIds($candidateIds);
+		$this->template->coverUrls = $this->coverLinks($this->covers, $candidateIds, $this->token);
 		$this->template->photoUrls = $photoUrls;
 		$this->template->noindex = true;
 	}
@@ -129,6 +131,18 @@ final class PublicWishPresenter extends BasePresenter
 
 		$this->getHttpResponse()->setHeader('Cache-Control', 'private, max-age=86400');
 		$this->sendResponse(new FileResponse($absolute, basename($absolute), $this->photos->contentType($book->photoPath), false));
+	}
+
+	public function actionCover(int $id): void
+	{
+		$candidate = $this->covers->find($id);
+		$book = $candidate !== null ? $this->books->find($candidate->bookId, $this->owner) : null;
+		if ($candidate === null || $candidate->filePath === null || $book === null || $book->list !== BookList::Wish || !$this->files->exists($candidate->filePath)) {
+			$this->error();
+		}
+
+		$this->getHttpResponse()->setHeader('Cache-Control', 'private, max-age=86400');
+		$this->sendResponse(new FileResponse($this->files->absolutePath($candidate->filePath), basename($candidate->filePath), $this->files->contentType($candidate->filePath), false));
 	}
 
 	private function requireWish(int $id): void

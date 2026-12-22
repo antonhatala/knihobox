@@ -13,7 +13,7 @@
 	<img src="{$photoUrl}" alt="" loading="lazy" class="cover cover-{$size}">
 	{include coverGenerated, book: $book, category: $category, size: $size, hidden: true}
 {elseif $candidateUrl !== null && $book->coverSource === App\Book\CoverSource::Candidate}
-	<img src="{$candidateUrl}" alt="" loading="lazy" referrerpolicy="no-referrer" class="cover cover-{$size}" n:attr="data-fallback => $photoUrl">
+	<img src="{$candidateUrl}" alt="" loading="lazy" class="cover cover-{$size}" n:attr="data-fallback => $photoUrl">
 	{include coverGenerated, book: $book, category: $category, size: $size, hidden: true}
 {elseif $pendingPhoto}
 	<span class="cover cover-{$size} cover-pending">{include icon, name: camera, class: 'h-5 w-5'}</span>

@@ -16,10 +16,10 @@ function config(): array
 	return $config;
 }
 
-test('csp allows Google Books covers and only own scripts', function (): void {
+test('csp allows only own images and scripts', function (): void {
 	$config = config();
 	$csp = $config['http']['headers']['Content-Security-Policy'];
-	Assert::contains("img-src 'self' data: blob: https://books.google.com https://books.googleusercontent.com", $csp);
+	Assert::contains("img-src 'self' data: blob:;", $csp);
 	Assert::contains("script-src 'self';", $csp);
 	Assert::true($config['http']['cookieSecure']);
 });

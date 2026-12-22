@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { loginAs } = require('./helpers');
-const { resetDb, runSqlFile, runSql, placePhoto } = require('../db');
+const { resetDb, runSqlFile, runSql, placePhoto, placeCover } = require('../db');
 
 async function shareLink(page) {
 	await page.goto('/wish');
@@ -80,5 +80,21 @@ test('noindex a neplatný odkaz', async ({ page, browser }) => {
 	expect(await response.text()).toContain('<meta name="robots" content="noindex">');
 	expect((await guest.request.get('/prani/neexistuje1234567')).status()).toBe(404);
 	expect((await guest.request.get('/prani/kratky')).status()).toBe(404);
+	await guest.close();
+});
+
+test('veřejná obálka jen u přání', async ({ page, browser }) => {
+	placeCover('e2e00000000000000000000000000301.jpg');
+	placeCover('e2e00000000000000000000000000304.jpg');
+	runSql("UPDATE book SET cover_source = 'candidate', cover_candidate_id = 301 WHERE id = 201");
+	const link = await shareLink(page);
+	const guest = await browser.newContext();
+	const publicPage = await guest.newPage();
+	await publicPage.goto(link);
+	const cover = publicPage.locator('.public-wish-row', { hasText: 'Saturnin' }).locator('img.cover');
+	await expect(cover).toHaveAttribute('src', /\/prani\/[0-9A-Za-z]{16}\/obalka\/301\?v=e2e00000$/);
+	await expect.poll(() => cover.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0);
+	expect((await publicPage.request.get(`${link}/obalka/304`)).status()).toBe(404);
+	expect((await publicPage.request.get(`${link}/obalka/999`)).status()).toBe(404);
 	await guest.close();
 });

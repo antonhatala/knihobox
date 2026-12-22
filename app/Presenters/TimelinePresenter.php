@@ -27,7 +27,7 @@ final class TimelinePresenter extends SecuredPresenter
 
 		$this->template->years = $this->timeline->build($books);
 		$this->template->categories = $this->categoryMap();
-		$this->template->coverUrls = $this->covers->urlsByIds($candidateIds);
+		$this->template->coverUrls = $this->coverLinks($this->covers, $candidateIds);
 	}
 
 	/** @return array<int, Category> */
