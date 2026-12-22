@@ -9,6 +9,7 @@ latte:
 	debugger: false
 	extensions:
 		- App\Latte\CzechExtension
+		- App\Latte\UiExtension
 
 http:
 	headers:
@@ -21,6 +22,10 @@ http:
 session:
 	savePath: %rootDir%/var/sessions
 	expiration: 90 days
+
+security:
+	authentication:
+		expiration: 90 days
 
 tracy:
 	keysToHide:
@@ -46,4 +51,11 @@ di:
 services:
 	router: App\Router\RouterFactory::createRouter
 	database: App\Database\PdoSqliteDb(%databasePath%)
+	authenticator: App\Security\SharedPasswordAuthenticator(%appPasswordHash%)
+	loginThrottle: App\Security\LoginThrottle(%tempDir%/login-throttle.json)
 	- App\Support\SystemClock
+	- App\Forms\FormTranslator
+	- App\Forms\FormFactory
+	- App\Book\BookRepository
+	- App\Category\CategoryRepository
+	- App\Cover\CoverCandidateRepository

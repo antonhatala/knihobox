@@ -1,0 +1,44 @@
+{import '_icons.latte'}
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<title>{block title}Knihobox{/block}</title>
+	<meta name="theme-color" content="#ffffff">
+	<link rel="stylesheet" href="/css/app.css">
+	<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+	<script src="/js/app.js" defer></script>
+</head>
+<body>
+{ifset $profile}
+	<main id="main-content" class="page">
+		<p n:foreach="$flashes as $flash" class="flash" n:attr="role => $flash->type === 'error' ? 'alert' : 'status'">{$flash->message}</p>
+		{include content}
+	</main>
+
+	<nav aria-label="Hlavní menu" class="tabbar">
+		<a n:href="Timeline:default" class="tabbar-item" n:attr="aria-current => $presenter->isLinkCurrent('Timeline:*') || $presenter->isLinkCurrent('Book:*') ? 'page'">{include icon, name: timeline}<span class="sr-only">Osa</span></a>
+		<a n:href="Stats:default" class="tabbar-item" n:attr="aria-current => $presenter->isLinkCurrent('Stats:*') ? 'page'">{include icon, name: stats}<span class="sr-only">Statistiky</span></a>
+		<button type="button" class="tabbar-item tabbar-add" data-add-open>{include icon, name: plus}<span class="sr-only">Přidat knihu</span></button>
+		<a n:href="Wish:default" class="tabbar-item" n:attr="aria-current => $presenter->isLinkCurrent('Wish:*') ? 'page'">{include icon, name: gift}<span class="sr-only">Přání</span></a>
+		<button type="button" popovertarget="profile-menu" class="tabbar-item tabbar-profile" style="color: {$profile->color()|cssColor|noescape}">{include icon, name: user}<span class="sr-only">Profil</span></button>
+	</nav>
+
+	<div id="profile-menu" popover class="profile-menu">
+		<form method="post" action="{link Profile:select}" class="flex flex-col">
+			<button n:foreach="$profiles as $item" type="submit" name="profile" value="{$item->value}" class="profile-menu-item" n:attr="aria-current => $item === $profile ? 'true'">
+				<span class="avatar" style="background-color: {$item->color()|cssColor|noescape}">{include icon, name: user, class: 'h-4 w-4'}</span>
+				<span class="flex-1 text-left">{$item->label()}</span>
+				<span n:if="$item === $profile" class="text-accent">{include icon, name: check, class: 'h-5 w-5'}</span>
+			</button>
+		</form>
+		<form method="post" action="{link Sign:out}" class="border-t border-line">
+			<button type="submit" class="profile-menu-item text-muted">{include icon, name: logout, class: 'h-5 w-5'}<span>Odhlásit se</span></button>
+		</form>
+	</div>
+{else}
+	{include content}
+{/ifset}
+</body>
+</html>

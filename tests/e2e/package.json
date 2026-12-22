@@ -1,0 +1,11 @@
+{
+	"name": "knihobox-e2e",
+	"private": true,
+	"description": "Playwright E2E harness for Knihobox. Run via `docker compose --profile tools run --rm e2e` from the repo root.",
+	"scripts": {
+		"test": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.66.1"
+	}
+}

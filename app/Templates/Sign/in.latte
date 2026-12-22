@@ -1,0 +1,20 @@
+{block content}
+<main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 pb-24">
+	<div class="mb-8 flex flex-col items-center gap-5">
+		<img src="/icons/icon.svg" alt="" width="72" height="72" class="h-[72px] w-[72px] rounded-[18px] shadow-[0_6px_20px_rgba(0,0,0,0.12)]">
+		<h1 class="font-serif text-[1.75rem] font-extrabold">Knihobox</h1>
+	</div>
+	<form n:name="signInForm" class="flex flex-col gap-3">
+		<div>
+			<label n:name="password" class="field-label">Heslo</label>
+			<div class="relative">
+				<input n:name="password" n:class="input, pr-12, $form->hasErrors() ? input-invalid">
+				<button type="button" class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-icon" data-toggle-password aria-label="Zobrazit heslo">{include icon, name: eye, class: 'h-5 w-5'}</button>
+			</div>
+			<p n:foreach="$form->getOwnErrors() as $error" class="field-error" role="alert">{$error}</p>
+			<p n:foreach="$form['password']->getErrors() as $error" class="field-error" role="alert">{$error}</p>
+		</div>
+		<button n:name="send" class="btn-primary">Pokračovat</button>
+	</form>
+</main>
+{/block}

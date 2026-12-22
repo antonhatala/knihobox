@@ -7,6 +7,8 @@
 		"css:watch": "tailwindcss -i ./src/css/app.css -o ./www/css/app.css --watch"
 	},
 	"devDependencies": {
+		"@fontsource-variable/inter": "^5.3.2",
+		"@fontsource-variable/literata": "^5.3.1",
 		"@tailwindcss/cli": "^4.3.5",
 		"tailwindcss": "^4.3.5"
 	}
