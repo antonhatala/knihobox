@@ -10,13 +10,14 @@
 		<button type="button" class="btn-primary w-auto" data-add-open>{include icon, name: plus, class: 'h-5 w-5'}Přidat knihu</button>
 	</div>
 {else}
+	<div data-status-url="{link Book:status}"></div>
 	<section n:foreach="$years as $year" class="timeline-year" data-year="{$year->year}">
 		<div class="flex items-end gap-3 pt-1.5">
 			<h2 class="timeline-year-number">{$year->year}</h2>
 			<p class="pb-1.5 text-[0.9375rem] font-medium text-muted">{$year->count|books}</p>
 		</div>
 		<ol class="timeline">
-			<li n:foreach="$year->books as $book" class="timeline-row" data-book-id="{$book->id}">
+			<li n:foreach="$year->books as $book" class="timeline-row" data-book-id="{$book->id}" n:attr="data-pending-id => $book->status === App\Book\EnrichmentStatus::Pending ? $book->id">
 				<a n:href="Book:detail $book->id" class="timeline-link" aria-label="{$book->title ?? 'Neznámá kniha'}"></a>
 				{var $category = $book->categoryId !== null ? ($categories[$book->categoryId] ?? null) : null}
 				{var $pending = $book->status === App\Book\EnrichmentStatus::Pending}

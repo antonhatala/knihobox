@@ -89,6 +89,19 @@ final class BookPresenter extends SecuredPresenter
 			: [];
 	}
 
+	public function actionStatus(string $ids = ''): void
+	{
+		$parsed = [];
+		foreach (array_slice(explode(',', $ids), 0, 100) as $part) {
+			if (ctype_digit($part) && $part !== '0') {
+				$parsed[] = (int) $part;
+			}
+		}
+
+		$this->getHttpResponse()->setHeader('Cache-Control', 'no-store');
+		$this->sendJson(['pending' => $this->books->pendingIds($this->profile, array_values(array_unique($parsed)))]);
+	}
+
 	#[Requires(methods: 'POST', sameOrigin: true)]
 	public function actionDelete(int $id): void
 	{

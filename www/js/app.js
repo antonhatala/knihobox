@@ -124,3 +124,29 @@ document.addEventListener('change', async (event) => {
 		error.classList.remove('hidden');
 	}
 });
+
+function watchPending() {
+	const holder = document.querySelector('[data-status-url]');
+	const ids = [...document.querySelectorAll('[data-pending-id]')].map((el) => el.dataset.pendingId);
+	if (!holder || ids.length === 0) {
+		return;
+	}
+	const started = Date.now();
+	const timer = setInterval(async () => {
+		if (Date.now() - started > 5 * 60 * 1000) {
+			clearInterval(timer);
+			return;
+		}
+		try {
+			const response = await fetch(`${holder.dataset.statusUrl}?ids=${ids.join(',')}`, { headers: { Accept: 'application/json' } });
+			const { pending } = await response.json();
+			if (ids.some((id) => !pending.includes(Number(id)))) {
+				clearInterval(timer);
+				location.reload();
+			}
+		} catch {
+		}
+	}, 4000);
+}
+
+watchPending();
