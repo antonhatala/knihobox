@@ -9,6 +9,7 @@ use App\Book\BookRepository;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
 use App\Support\Clock;
+use App\Wish\WishShareRepository;
 use Nette\Application\Attributes\Requires;
 
 final class WishPresenter extends SecuredPresenter
@@ -18,12 +19,16 @@ final class WishPresenter extends SecuredPresenter
 		private readonly CategoryRepository $categories,
 		private readonly CoverCandidateRepository $covers,
 		private readonly Clock $clock,
+		private readonly WishShareRepository $shares,
 	) {
 		parent::__construct();
 	}
 
-	public function renderDefault(): void
+	public function renderDefault(?string $share = null): void
 	{
+		$this->template->shareUrl = $this->link('//PublicWish:default', ['token' => $this->shares->activeToken($this->profile)]);
+		$this->template->openShare = $share === '1';
+
 		$wishes = $this->books->wishes($this->profile);
 		$categories = [];
 		foreach ($this->categories->all() as $category) {
@@ -40,6 +45,13 @@ final class WishPresenter extends SecuredPresenter
 		$this->template->wishes = $wishes;
 		$this->template->categories = $categories;
 		$this->template->coverUrls = $this->covers->urlsByIds($candidateIds);
+	}
+
+	#[Requires(methods: 'POST', sameOrigin: true)]
+	public function actionRotate(): void
+	{
+		$this->shares->rotate($this->profile);
+		$this->redirect('default', ['share' => '1']);
 	}
 
 	#[Requires(methods: 'POST', sameOrigin: true)]

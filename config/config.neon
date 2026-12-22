@@ -63,6 +63,7 @@ services:
 	- App\Cover\CoverCandidateRepository
 	- App\Book\TimelineBuilder
 	- App\Stats\StatsCalculator
+	- App\Wish\WishShareRepository
 	- App\Book\BookCreator
 	- App\Book\BookEditor
 	- App\Cover\PhotoStorage(%rootDir%/var/photos)

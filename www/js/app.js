@@ -191,3 +191,46 @@ document.addEventListener('change', (event) => {
 document.querySelectorAll('[data-scroll-end]').forEach((element) => {
 	element.scrollLeft = element.scrollWidth;
 });
+
+const copyTimers = new WeakMap();
+
+document.addEventListener('click', async (event) => {
+	const copy = event.target.closest('[data-copy]');
+	if (copy) {
+		const label = copy.querySelector('[data-copy-label]');
+		try {
+			await navigator.clipboard.writeText(copy.dataset.copy);
+		} catch {
+			copy.parentElement.querySelector('input')?.select();
+			return;
+		}
+		label.textContent = 'Zkopírováno';
+		clearTimeout(copyTimers.get(copy));
+		copyTimers.set(copy, setTimeout(() => {
+			label.textContent = 'Kopírovat';
+		}, 2000));
+		return;
+	}
+	const share = event.target.closest('[data-share]');
+	if (share) {
+		try {
+			await navigator.share({ url: share.dataset.share });
+		} catch {
+		}
+	}
+});
+
+document.addEventListener('focusin', (event) => {
+	if (event.target.matches?.('[data-select-on-focus]')) {
+		event.target.select();
+	}
+});
+
+document.querySelectorAll('[data-share]').forEach((button) => {
+	button.hidden = typeof navigator.share !== 'function';
+});
+
+document.querySelectorAll('dialog[data-open-on-load]').forEach((dialog) => {
+	dialog.showModal();
+	history.replaceState(null, '', window.location.pathname);
+});

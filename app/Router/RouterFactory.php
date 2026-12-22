@@ -12,6 +12,8 @@ final class RouterFactory
 	{
 		$router = new RouteList;
 		$router->addRoute('', 'Timeline:default');
+		$router->addRoute('prani/<token [0-9A-Za-z]{16}>', 'PublicWish:default');
+		$router->addRoute('prani/<token [0-9A-Za-z]{16}>/foto/<id \\d+>', 'PublicWish:photo');
 		$router->addRoute('<presenter>/<action>[/<id>]', 'Timeline:default');
 
 		return $router;

@@ -1,0 +1,14 @@
+{define shareSheet, string $shareUrl, bool $openShare}
+<dialog id="share-sheet" class="sheet" aria-labelledby="share-sheet-title" autofocus n:attr="data-open-on-load => $openShare ? true : null">
+	<div class="sheet-handle" aria-hidden="true"></div>
+	<h2 id="share-sheet-title" class="font-serif text-2xl font-extrabold">Sdílet přání</h2>
+	<div class="share-link mt-4">
+		<input type="text" readonly value="{$shareUrl}" aria-label="Odkaz" class="share-link-input" data-select-on-focus>
+		<button type="button" class="share-copy" data-copy="{$shareUrl}">{include icon, name: copy, class: 'h-4 w-4'}<span data-copy-label>Kopírovat</span></button>
+	</div>
+	<button type="button" class="btn-primary mt-3" data-share="{$shareUrl}" hidden>{include icon, name: share, class: 'h-5 w-5'}Sdílet odkaz</button>
+	<form method="post" action="{link rotate}" class="mt-4 flex justify-center" data-once>
+		<button type="submit" class="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-muted">{include icon, name: refresh, class: 'h-4 w-4'}Vytvořit nový odkaz</button>
+	</form>
+</dialog>
+{/define}
