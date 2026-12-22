@@ -86,6 +86,11 @@
 		outline-offset: 2px;
 	}
 
+	[data-input='pointer'] :focus-visible,
+	dialog:focus-visible {
+		outline: none;
+	}
+
 	[popover] {
 		margin: 0;
 	}

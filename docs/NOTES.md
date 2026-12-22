@@ -123,6 +123,9 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   obrázky ověřuje, je tak nestahuje znovu celé. Service worker adresy s `?` neobsluhuje, cache je čistě HTTP.
 - Hlavní obrazovky (osa, statistiky, přání, import) mají stejnou hlavičku `.page-header` s nadpisem `.page-title`
   (h1), aby nadpis při přepínání neposkakoval. Hlídá to e2e `22-page-titles`.
+- Rámeček fokusu (`:focus-visible`) jen při ovládání klávesnicí. Prohlížeče ho po kliknutí myší kreslí třeba
+  u `<select>`, proto `app.js` nastaví `data-input="pointer"` na `pointerdown` a `"keyboard"` na Tab a CSS ho
+  v režimu myši skryje. Samotný `<dialog>` rámeček nemá nikdy. Hlídá to e2e `99-focus-ring`.
 
 ## PWA a iOS
 

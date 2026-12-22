@@ -22,6 +22,16 @@ function dateLabel(precision, value) {
 	return value === todayIso() ? `Dnes, ${text}` : text;
 }
 
+document.addEventListener('pointerdown', () => {
+	document.documentElement.dataset.input = 'pointer';
+}, true);
+
+document.addEventListener('keydown', (event) => {
+	if (event.key === 'Tab') {
+		document.documentElement.dataset.input = 'keyboard';
+	}
+}, true);
+
 document.addEventListener('click', (event) => {
 	const toggle = event.target.closest('[data-toggle-password]');
 	if (toggle) {
