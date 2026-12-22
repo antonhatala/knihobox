@@ -85,6 +85,8 @@ services:
 		autowired: false
 	backupStorage: App\Backup\BunnyBackupStorage(@backupHttp, %env.BACKUP_STORAGE_ENDPOINT%, %env.BACKUP_STORAGE_ZONE%, %env.BACKUP_STORAGE_PASSWORD%)
 	- App\Backup\BackupRunner(varDir: %rootDir%/var, tempDir: %tempDir%)
+	- App\Import\ImportListParser
+	- App\Import\ImportPreparer
 	- App\Enrichment\Enricher
 	- App\Enrichment\Worker
 	- App\Enrichment\JobQueue

@@ -13,12 +13,9 @@ use App\Book\LockableField;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
 use App\Cover\PhotoStorage;
-use App\Support\Similarity;
 
 final class Enricher
 {
-	private const int MaxCandidates = 8;
-
 	public function __construct(
 		private readonly BookRepository $books,
 		private readonly CategoryRepository $categories,
@@ -41,7 +38,7 @@ final class Enricher
 		$recognizedAuthors = $recognition->authors !== [] ? $recognition->authors : ($book->author !== null ? [$book->author] : []);
 		$searchAuthor = $book->isLocked(LockableField::Author) ? $book->author : ($recognizedAuthors[0] ?? null);
 		$hits = $this->catalog->search($title, $searchAuthor);
-		$author = $this->resolveAuthor($recognizedAuthors, $hits[0] ?? null);
+		$author = CatalogResolution::author($recognizedAuthors, $hits[0] ?? null);
 
 		$update = (new BookUpdate)->status(EnrichmentStatus::Done);
 		if (!$book->isLocked(LockableField::Title)) {
@@ -57,7 +54,7 @@ final class Enricher
 		}
 
 		if (!$book->isLocked(LockableField::Cover)) {
-			$saved = $this->covers->replace($book->id, $this->candidates($hits));
+			$saved = $this->covers->replace($book->id, CatalogResolution::candidates($hits));
 			match (true) {
 				$saved !== [] => $update->cover(CoverSource::Candidate, $saved[0]->id),
 				$book->photoPath !== null => $update->cover(CoverSource::Photo),
@@ -84,41 +81,5 @@ final class Enricher
 		}
 
 		return $this->recognizer->describe($book->title, $book->author, $categories);
-	}
-
-	/** @param list<string> $recognized */
-	private function resolveAuthor(array $recognized, ?CatalogHit $hit): ?string
-	{
-		$catalogAuthor = $hit->authors[0] ?? null;
-		if ($recognized === []) {
-			return $hit !== null && $hit->authors !== [] ? implode(', ', $hit->authors) : null;
-		}
-
-		if ($catalogAuthor !== null && Similarity::sameName($recognized[0], $catalogAuthor)) {
-			$recognized[0] = $catalogAuthor;
-		}
-
-		return implode(', ', $recognized);
-	}
-
-	/**
-	 * @param list<CatalogHit> $hits
-	 * @return list<array{url: string, volumeId: string, publishedYear: ?int}>
-	 */
-	private function candidates(array $hits): array
-	{
-		$items = [];
-		foreach ($hits as $hit) {
-			if ($hit->coverUrl === null || isset($items[$hit->coverUrl])) {
-				continue;
-			}
-
-			$items[$hit->coverUrl] = ['url' => $hit->coverUrl, 'volumeId' => $hit->volumeId, 'publishedYear' => $hit->publishedYear];
-			if (count($items) === self::MaxCandidates) {
-				break;
-			}
-		}
-
-		return array_values($items);
 	}
 }
