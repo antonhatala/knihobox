@@ -13,6 +13,8 @@ final class FakeRecognizer implements BookRecognizer
 	/** @var list<array{string, string|null, string|null}> */
 	public array $calls = [];
 
+	public ?\Closure $duringCall = null;
+
 	public function __construct(
 		private readonly Recognition|Throwable $result,
 	) {
@@ -39,6 +41,12 @@ final class FakeRecognizer implements BookRecognizer
 
 	private function answer(): Recognition
 	{
+		$during = $this->duringCall;
+		$this->duringCall = null;
+		if ($during !== null) {
+			$during();
+		}
+
 		if ($this->result instanceof Throwable) {
 			throw $this->result;
 		}

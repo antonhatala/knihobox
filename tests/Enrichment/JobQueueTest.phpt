@@ -90,3 +90,20 @@ test('complete and abandon remove the job', function (): void {
 test('delays follow the policy', function (): void {
 	Assert::same([30, 120, 600, 3600], array_map(RetryPolicy::delay(...), [1, 2, 3, 4]));
 });
+
+test('stale claim does not touch a requeued job', function (): void {
+	[$queue, , $bookId, $db] = freshQueue();
+	$queue->enqueue($bookId, JobKind::EnrichText);
+	$job = claimed($queue);
+	$queue->enqueue($bookId, JobKind::EnrichText);
+	Assert::false($queue->isClaimed($job));
+	Assert::false($queue->complete($job));
+	Assert::false($queue->abandon($job, 'nečitelné'));
+	Assert::true($queue->retryLater($job, 'chyba'));
+	$row = $db->fetch('SELECT attempts, locked_until, last_error FROM job');
+	Assert::same(['attempts' => 0, 'locked_until' => null, 'last_error' => null], $row);
+	$again = claimed($queue);
+	Assert::true($queue->isClaimed($again));
+	Assert::true($queue->complete($again));
+	Assert::same(0, $db->fetchField('SELECT COUNT(*) FROM job'));
+});

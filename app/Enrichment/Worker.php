@@ -33,8 +33,9 @@ final class Worker
 					$this->markFailed($job);
 				}
 			} catch (PermanentEnrichmentException $e) {
-				$this->queue->abandon($job, $e->getMessage());
-				$this->markFailed($job);
+				if ($this->queue->abandon($job, $e->getMessage())) {
+					$this->markFailed($job);
+				}
 			} catch (Throwable $e) {
 				$this->logger->log(sprintf('Doplnění knihy %d selhalo: %s: %s', $job->bookId, $e::class, $e->getMessage()), ILogger::EXCEPTION);
 				if (!$this->queue->retryLater($job, $e::class)) {

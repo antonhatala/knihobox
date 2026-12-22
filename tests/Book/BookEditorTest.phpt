@@ -111,3 +111,43 @@ test('cover choice locks cover', function (): void {
 	Assert::same([LockableField::Cover], $book->lockedFields);
 	Assert::same(CoverSource::None, $book->coverSource);
 });
+
+test('stale form keeps what enrichment filled in', function (): void {
+	$db = TestDatabase::create();
+	$clock = new FakeClock;
+	$books = new BookRepository($db, $clock);
+	$covers = new \App\Cover\CoverCandidateRepository($db);
+	$editor = new BookEditor($books, new JobQueue($db, $clock), $covers);
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$seen = $books->get($id);
+	$candidates = $covers->replace($id, [['url' => 'https://books.google.com/books/content?id=v1', 'volumeId' => 'v1', 'publishedYear' => 2020]]);
+	$books->update($id, (new BookUpdate)->status(EnrichmentStatus::Done)->title('Malý princ')->author('Antoine de Saint-Exupéry')->category(1)->cover(CoverSource::Candidate, $candidates[0]->id));
+	$db->execute('DELETE FROM job');
+	$newDate = ReadDate::fromParts(DatePrecision::Day, 2026, 12, 20);
+	$editor->apply($books->get($id), new BookEdit('Maly princ', null, null, $newDate, false, null, \App\Book\BookSeen::of($seen)));
+	$book = $books->get($id);
+	Assert::same('Malý princ', $book->title);
+	Assert::same('Antoine de Saint-Exupéry', $book->author);
+	Assert::same(1, $book->categoryId);
+	Assert::same(CoverSource::Candidate, $book->coverSource);
+	Assert::same([], $book->lockedFields);
+	Assert::same('2026-12-20', $book->readDate?->toDb());
+	Assert::same(EnrichmentStatus::Done, $book->status);
+	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
+});
+
+test('stale form still applies what the user changed', function (): void {
+	$db = TestDatabase::create();
+	$clock = new FakeClock;
+	$books = new BookRepository($db, $clock);
+	$editor = new BookEditor($books, new JobQueue($db, $clock), new \App\Cover\CoverCandidateRepository($db));
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$seen = $books->get($id);
+	$books->update($id, (new BookUpdate)->status(EnrichmentStatus::Done)->title('Malý princ')->author('Antoine de Saint-Exupéry')->category(1));
+	$db->execute('DELETE FROM job');
+	$editor->apply($books->get($id), new BookEdit('Maly princ', null, 2, $seen->readDate, false, null, \App\Book\BookSeen::of($seen)));
+	$book = $books->get($id);
+	Assert::same('Malý princ', $book->title);
+	Assert::same(2, $book->categoryId);
+	Assert::same([LockableField::Category], $book->lockedFields);
+});

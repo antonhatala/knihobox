@@ -41,42 +41,47 @@ final class JobQueue
 			}
 
 			$id = Row::int($row['id']);
-			$this->db->execute('UPDATE job SET locked_until = ? WHERE id = ?', [$now + self::LockSeconds, $id]);
+			$lockedUntil = $now + self::LockSeconds;
+			$this->db->execute('UPDATE job SET locked_until = ? WHERE id = ?', [$lockedUntil, $id]);
 
 			return new Job(
 				$id,
 				Row::int($row['book_id']),
 				JobKind::from(Row::string($row['kind'])),
 				Row::int($row['attempts']),
+				$lockedUntil,
 			);
 		});
 	}
 
-	public function complete(Job $job): void
+	public function isClaimed(Job $job): bool
 	{
-		$this->db->execute('DELETE FROM job WHERE id = ?', [$job->id]);
+		return $this->db->fetchField('SELECT 1 FROM job WHERE id = ? AND locked_until = ?', [$job->id, $job->lockedUntil]) !== null;
+	}
+
+	public function complete(Job $job): bool
+	{
+		return $this->db->execute('DELETE FROM job WHERE id = ? AND locked_until = ?', [$job->id, $job->lockedUntil]) > 0;
 	}
 
 	public function retryLater(Job $job, string $error): bool
 	{
 		$attempts = $job->attempts + 1;
 		if ($attempts >= RetryPolicy::MaxAttempts) {
-			$this->complete($job);
-
-			return false;
+			return !$this->complete($job);
 		}
 
 		$this->db->execute(
-			'UPDATE job SET attempts = ?, run_after = ?, locked_until = NULL, last_error = ? WHERE id = ?',
-			[$attempts, $this->now() + RetryPolicy::delay($attempts), mb_substr($error, 0, 500), $job->id],
+			'UPDATE job SET attempts = ?, run_after = ?, locked_until = NULL, last_error = ? WHERE id = ? AND locked_until = ?',
+			[$attempts, $this->now() + RetryPolicy::delay($attempts), mb_substr($error, 0, 500), $job->id, $job->lockedUntil],
 		);
 
 		return true;
 	}
 
-	public function abandon(Job $job, string $error): void
+	public function abandon(Job $job, string $error): bool
 	{
-		$this->complete($job);
+		return $this->complete($job);
 	}
 
 	private function now(): int

@@ -7,6 +7,7 @@ namespace App\Presenters;
 use App\Book\Book;
 use App\Book\BookCreator;
 use App\Book\BookEdit;
+use App\Book\BookSeen;
 use App\Book\BookEditor;
 use App\Book\BookList;
 use App\Book\BookRepository;
@@ -191,6 +192,10 @@ final class BookPresenter extends SecuredPresenter
 		}
 
 		$form->addSubmit('send', 'Uložit');
+		$form->addHidden('seenTitle', $book->title ?? '');
+		$form->addHidden('seenAuthor', $book->author ?? '');
+		$form->addHidden('seenCategory', $book->categoryId !== null ? (string) $book->categoryId : '');
+		$form->addHidden('seenCover', self::coverValue($book) ?? '');
 		$form->setDefaults([
 			'title' => $book->title,
 			'author' => $book->author,
@@ -243,7 +248,7 @@ final class BookPresenter extends SecuredPresenter
 		$cover = $form->getComponent('cover');
 		$choice = $cover instanceof \Nette\Forms\Controls\RadioList ? self::coverChoice($cover->getValue()) : null;
 		try {
-			$this->editor->apply($book, new BookEdit($title, $author, $categoryId, $readDate, $unfinished, $choice));
+			$this->editor->apply($book, new BookEdit($title, $author, $categoryId, $readDate, $unfinished, $choice, self::seen($form)));
 		} catch (\InvalidArgumentException $e) {
 			$form->addError($e->getMessage());
 
@@ -267,6 +272,24 @@ final class BookPresenter extends SecuredPresenter
 			$category === null || $category === '' ? null : (int) $category,
 			$values['unfinished'] ?? false,
 		];
+	}
+
+	private static function seen(Form $form): BookSeen
+	{
+		$value = static function (string $name) use ($form): ?string {
+			$control = $form->getComponent($name);
+			$raw = $control instanceof \Nette\Forms\Controls\HiddenField ? $control->getValue() : null;
+
+			return is_string($raw) && $raw !== '' ? $raw : null;
+		};
+		$category = $value('seenCategory');
+
+		return new BookSeen(
+			$value('seenTitle'),
+			$value('seenAuthor'),
+			$category !== null && ctype_digit($category) ? (int) $category : null,
+			self::coverChoice($value('seenCover')),
+		);
 	}
 
 	/** @return array<string, string> */

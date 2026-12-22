@@ -19,29 +19,31 @@ final class BookEditor
 
 	public function apply(Book $book, BookEdit $edit): void
 	{
-		if ($edit->cover !== null) {
-			$this->assertCoverBelongs($book, $edit->cover);
+		$seen = $edit->seen ?? BookSeen::of($book);
+		$cover = $edit->cover !== null && !$edit->cover->equals($seen->cover) ? $edit->cover : null;
+		if ($cover !== null) {
+			$this->assertCoverBelongs($book, $cover);
 		}
 
 		$update = new BookUpdate;
 		$identityChanged = false;
 
-		if ($edit->title !== $book->title) {
+		if ($edit->title !== $seen->title) {
 			$update->title($edit->title)->lock(LockableField::Title);
 			$identityChanged = true;
 		}
 
-		if ($edit->author !== $book->author) {
+		if ($edit->author !== $seen->author) {
 			$update->author($edit->author)->lock(LockableField::Author);
 			$identityChanged = true;
 		}
 
-		if ($edit->categoryId !== $book->categoryId) {
+		if ($edit->categoryId !== $seen->categoryId) {
 			$update->category($edit->categoryId)->lock(LockableField::Category);
 		}
 
-		if ($edit->cover !== null && ($edit->cover->source !== $book->coverSource || $edit->cover->candidateId !== $book->coverCandidateId)) {
-			$update->cover($edit->cover->source, $edit->cover->candidateId)->lock(LockableField::Cover);
+		if ($cover !== null) {
+			$update->cover($cover->source, $cover->candidateId)->lock(LockableField::Cover);
 		}
 
 		if ($edit->readDate?->toDb() !== $book->readDate?->toDb() || $edit->readDate?->precision !== $book->readDate?->precision) {

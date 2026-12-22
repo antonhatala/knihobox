@@ -11,6 +11,7 @@ final readonly class Job
 		public int $bookId,
 		public JobKind $kind,
 		public int $attempts,
+		public int $lockedUntil,
 	) {
 	}
 }

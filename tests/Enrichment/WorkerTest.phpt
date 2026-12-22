@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Book\BookEdit;
+use App\Book\BookEditor;
 use App\Book\BookRepository;
+use App\Book\LockableField;
 use App\Book\EnrichmentStatus;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
@@ -42,10 +45,15 @@ function workerWith(FakeRecognizer $recognizer): array
 	$clock = new FakeClock;
 	$books = new BookRepository($db, $clock);
 	$queue = new JobQueue($db, $clock);
-	$enricher = new Enricher($books, new CategoryRepository($db, $clock), new CoverCandidateRepository($db), $recognizer, new FakeCatalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock));
+	$enricher = new Enricher($db, $books, new CategoryRepository($db, $clock), new CoverCandidateRepository($db), $recognizer, new FakeCatalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock), $queue);
 	$logger = new MemoryLogger;
 
 	return [new Worker($queue, $enricher, $books, $logger), $books, $queue, $clock, $db, $logger];
+}
+
+function editorFor(\App\Database\Db $db, BookRepository $books, JobQueue $queue): BookEditor
+{
+	return new BookEditor($books, $queue, new CoverCandidateRepository($db));
 }
 
 test('retry then fail', function (): void {
@@ -88,4 +96,40 @@ test('run once is idempotent after done', function (): void {
 	Assert::same(1, $worker->runOnce());
 	Assert::same(EnrichmentStatus::Done, $books->get($id)->status);
 	Assert::same(0, $worker->runOnce());
+});
+
+test('edit during recognition wins', function (): void {
+	$recognizer = FakeRecognizer::book('Malý princ', 'Román', 'Antoine de Saint-Exupéry');
+	[$worker, $books, $queue, , $db] = workerWith($recognizer);
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$queue->enqueue($id, JobKind::EnrichText);
+	$fantasy = (new CategoryRepository($db, new FakeClock))->findByName('Fantasy')?->id;
+	$recognizer->duringCall = static function () use ($db, $books, $queue, $id, $fantasy): void {
+		$book = $books->get($id);
+		editorFor($db, $books, $queue)->apply($book, new BookEdit('Malý princ a jiné příběhy', 'A. de Saint-Exupéry', $fantasy, $book->readDate, false, null));
+	};
+	$worker->runOnce();
+	$book = $books->get($id);
+	Assert::same('Malý princ a jiné příběhy', $book->title);
+	Assert::same('A. de Saint-Exupéry', $book->author);
+	Assert::same($fantasy, $book->categoryId);
+	Assert::same(EnrichmentStatus::Done, $book->status);
+	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
+});
+
+test('category chosen during recognition stays', function (): void {
+	$recognizer = FakeRecognizer::book('Malý princ', 'Román', 'Antoine de Saint-Exupéry');
+	[$worker, $books, $queue, , $db] = workerWith($recognizer);
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$queue->enqueue($id, JobKind::EnrichText);
+	$fantasy = (new CategoryRepository($db, new FakeClock))->findByName('Fantasy')?->id;
+	$recognizer->duringCall = static function () use ($db, $books, $queue, $id, $fantasy): void {
+		$book = $books->get($id);
+		editorFor($db, $books, $queue)->apply($book, new BookEdit((string) $book->title, $book->author, $fantasy, $book->readDate, false, null));
+	};
+	$worker->runOnce();
+	$book = $books->get($id);
+	Assert::same('Malý princ', $book->title);
+	Assert::same($fantasy, $book->categoryId);
+	Assert::same([LockableField::Category], $book->lockedFields);
 });

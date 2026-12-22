@@ -13,6 +13,7 @@ final readonly class BookEdit
 		public ?ReadDate $readDate,
 		public bool $unfinished,
 		public ?CoverChoice $cover,
+		public ?BookSeen $seen = null,
 	) {
 	}
 }

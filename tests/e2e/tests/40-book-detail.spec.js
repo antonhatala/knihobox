@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { switchProfile, loginAs, pathOf } = require('./helpers');
-const { resetDb, runSqlFile } = require('../db');
+const { resetDb, runSql, runSqlFile } = require('../db');
 
 test.beforeEach(async ({ page }) => {
 	resetDb();
@@ -88,4 +88,17 @@ test('cizí kniha', async ({ page }) => {
 	await page.goto('/');
 	const status = await page.evaluate(() => fetch('/book/delete/101', { method: 'POST', redirect: 'manual' }).then((r) => r.status));
 	expect(status).toBe(404);
+});
+
+test('úprava během doplňování nepřepíše doplněné', async ({ page }) => {
+	runSql(`INSERT INTO book (id, profile, list, title, author, category_id, read_on, read_precision, unfinished, status, source, photo_path, cover_source, cover_candidate_id, locked_fields, created_at, updated_at) VALUES (150, 'anton', 'read', 'Maly princ', NULL, NULL, '2026-12-01', 'day', 0, 'pending', 'manual', NULL, 'none', NULL, '[]', '2026-12-01T10:00:00+01:00', '2026-12-01T10:00:00+01:00')`);
+	await page.goto('/book/edit/150');
+	await expect(page.getByLabel('Název')).toHaveValue('Maly princ');
+	runSql(`UPDATE book SET title = 'Malý princ', author = 'Antoine de Saint-Exupéry', category_id = (SELECT id FROM category WHERE slug = 'roman'), status = 'done' WHERE id = 150; DELETE FROM job WHERE book_id = 150`);
+	await page.getByLabel('Nedočteno').check({ force: true });
+	await page.getByRole('button', { name: 'Uložit' }).click();
+	await expect(page).toHaveURL(/\/book\/detail\/150$/);
+	await expect(page.getByRole('heading', { name: 'Malý princ' })).toBeVisible();
+	await expect(page.getByText('Antoine de Saint-Exupéry').first()).toBeVisible();
+	await expect(page.locator('.info-card').getByText('Román')).toBeVisible();
 });

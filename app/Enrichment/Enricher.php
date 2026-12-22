@@ -13,16 +13,19 @@ use App\Book\LockableField;
 use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
 use App\Cover\PhotoStorage;
+use App\Database\Db;
 
 final class Enricher
 {
 	public function __construct(
+		private readonly Db $db,
 		private readonly BookRepository $books,
 		private readonly CategoryRepository $categories,
 		private readonly CoverCandidateRepository $covers,
 		private readonly BookRecognizer $recognizer,
 		private readonly BookCatalog $catalog,
 		private readonly PhotoStorage $photos,
+		private readonly JobQueue $queue,
 	) {
 	}
 
@@ -31,38 +34,44 @@ final class Enricher
 		$book = $this->books->get($job->bookId);
 		$recognition = $this->recognize($job, $book);
 
-		$category = $this->categories->findByName($recognition->category)
-			?? $this->categories->create($recognition->category, $recognition->categoryPhrase);
-
 		$title = $book->isLocked(LockableField::Title) ? (string) $book->title : ($recognition->title ?? (string) $book->title);
 		$recognizedAuthors = $recognition->authors !== [] ? $recognition->authors : ($book->author !== null ? [$book->author] : []);
 		$searchAuthor = $book->isLocked(LockableField::Author) ? $book->author : ($recognizedAuthors[0] ?? null);
 		$hits = $this->catalog->search($title, $searchAuthor);
 		$author = CatalogResolution::author($recognizedAuthors, $hits[0] ?? null);
 
-		$update = (new BookUpdate)->status(EnrichmentStatus::Done);
-		if (!$book->isLocked(LockableField::Title)) {
-			$update->title($title);
-		}
+		$this->db->transaction(function () use ($job, $recognition, $title, $author, $hits): void {
+			if (!$this->queue->isClaimed($job)) {
+				return;
+			}
 
-		if (!$book->isLocked(LockableField::Author)) {
-			$update->author($author);
-		}
+			$book = $this->books->get($job->bookId);
+			$update = (new BookUpdate)->status(EnrichmentStatus::Done);
+			if (!$book->isLocked(LockableField::Title)) {
+				$update->title($title);
+			}
 
-		if (!$book->isLocked(LockableField::Category)) {
-			$update->category($category->id);
-		}
+			if (!$book->isLocked(LockableField::Author)) {
+				$update->author($author);
+			}
 
-		if (!$book->isLocked(LockableField::Cover)) {
-			$saved = $this->covers->replace($book->id, CatalogResolution::candidates($hits));
-			match (true) {
-				$saved !== [] => $update->cover(CoverSource::Candidate, $saved[0]->id),
-				$book->photoPath !== null => $update->cover(CoverSource::Photo),
-				default => $update->cover(CoverSource::None),
-			};
-		}
+			if (!$book->isLocked(LockableField::Category)) {
+				$category = $this->categories->findByName($recognition->category)
+					?? $this->categories->create($recognition->category, $recognition->categoryPhrase);
+				$update->category($category->id);
+			}
 
-		$this->books->update($book->id, $update);
+			if (!$book->isLocked(LockableField::Cover)) {
+				$saved = $this->covers->replace($book->id, CatalogResolution::candidates($hits));
+				match (true) {
+					$saved !== [] => $update->cover(CoverSource::Candidate, $saved[0]->id),
+					$book->photoPath !== null => $update->cover(CoverSource::Photo),
+					default => $update->cover(CoverSource::None),
+				};
+			}
+
+			$this->books->update($book->id, $update);
+		});
 	}
 
 	private function recognize(Job $job, Book $book): Recognition
