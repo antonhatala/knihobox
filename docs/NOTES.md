@@ -41,6 +41,23 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   do logu ani do Tracy.
 - Model `claude-opus-5-6` nejde spustit bez přemýšlení. Parametr `thinking` se neposílá, hloubku řídí `effort`.
 
+## Import přečtených knih
+
+- Seznamy jsou osobní data a leží mimo repo. Příprava běží lokálně:
+  `docker compose run --rm --no-deps -v "<složka se seznamy>:/seznamy:ro" -v "<výstup mimo repo>:/vystup" php php bin/import-prepare.php <anton|anna> /seznamy/<profil>.md /vystup`.
+  `--dry-run` jen spočítá knihy po letech a nic nevolá. Výstup uvnitř repozitáře skript odmítne.
+- Parser: rok je řádek `2025` nebo `### 2025`, položka volitelně začíná `1.`, `-` nebo `*`, autoři jsou tučně
+  za ` - ` (více autorů spojí čárkou), `(nedočteno celé)` kdekoliv na řádku označí nedočtenou knihu. Řádky před
+  prvním rokem a nadpisy `#` se ignorují. `position` je pořadí v roce od 1.
+- `ImportPreparer` volá `describe` a Google Books stejně jako worker (`CatalogResolution`), JSON se zapisuje
+  po každé knize a opakované spuštění přeskočí hotové řádky bez chyby. Kontrolní tabulka `{profil}.md` ukazuje
+  i původní zápis ze seznamu a chybu. Opravy se dělají přímo v JSON.
+- Nahrání: skrytá stránka `/import` (jen přihlášený profil, v menu není). `Importer` vše vloží v jedné
+  transakci: rok s přesností na rok, `source=import`, `status=done`, první kandidát obálky, zámky Title, Author,
+  Category a Cover, nic do fronty. Pořadí vkládání `year ASC, position ASC`, osa řadí podle `id DESC`, takže
+  poslední kniha roku je nahoře. Druhý import téhož profilu skončí „Import už proběhl.“ (`import_run`).
+- `Db::transaction` je vnořitelná: uvnitř běžící transakce jen zavolá callback a chyba shodí celou vnější.
+
 ## PWA a iOS
 
 - Ikony vznikly z `www/icons/icon.svg` (export znaku K z Figmy, komponenta `Ikona/08`) a

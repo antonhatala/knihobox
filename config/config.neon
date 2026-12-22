@@ -87,6 +87,7 @@ services:
 	- App\Backup\BackupRunner(varDir: %rootDir%/var, tempDir: %tempDir%)
 	- App\Import\ImportListParser
 	- App\Import\ImportPreparer
+	- App\Import\Importer
 	- App\Enrichment\Enricher
 	- App\Enrichment\Worker
 	- App\Enrichment\JobQueue

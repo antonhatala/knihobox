@@ -1,0 +1,17 @@
+{block content}
+<h1 class="font-serif text-[1.75rem] font-bold leading-tight">Import knih</h1>
+
+{if $imported}
+	<p class="mt-4 text-muted">Import už proběhl.</p>
+{else}
+	<form n:name="importForm" class="mt-5 flex flex-col gap-4 pb-24" data-once>
+		<p n:foreach="$form->getOwnErrors() as $error" class="field-error" role="alert">{$error}</p>
+		<div>
+			<label n:name="file" class="field-label">Soubor</label>
+			<input n:name="file" n:class="input, $form['file']->hasErrors() ? input-invalid">
+			<p n:foreach="$form['file']->getErrors() as $error" class="field-error" role="alert">{$error}</p>
+		</div>
+		<button n:name="send" class="btn-primary">Naimportovat</button>
+	</form>
+{/if}
+{/block}

@@ -1,0 +1,6 @@
+[
+	{"year": 2024, "position": 2, "title": "Druhá vymyšlená", "author": "Autorka B", "category": "Román", "categoryPhrase": "romány", "unfinished": false, "covers": [], "listedTitle": "Druhá vymyšlená", "listedAuthor": "Autorka B", "error": null},
+	{"year": 2024, "position": 1, "title": "První vymyšlená", "author": "Autor A", "category": "Román", "categoryPhrase": "romány", "unfinished": false, "covers": [{"url": "https://books.google.com/books/content?id=vym1", "volumeId": "vym1", "publishedYear": 2019}, {"url": "https://books.google.com/books/content?id=vym2", "volumeId": "vym2", "publishedYear": 2021}], "listedTitle": "Prvni vymyslena", "listedAuthor": "Autor A", "error": null},
+	{"year": 2024, "position": 3, "title": "Třetí vymyšlená", "author": null, "category": "Lodě a moře", "categoryPhrase": "knihy o lodích a moři", "unfinished": true, "covers": [], "listedTitle": "Třetí vymyšlená", "listedAuthor": null, "error": null},
+	{"year": 2023, "position": 1, "title": "Starší vymyšlená", "author": "Autor C", "category": null, "categoryPhrase": null, "unfinished": false, "covers": [], "listedTitle": "Starší vymyšlená", "listedAuthor": "Autor C", "error": "Nejde přečíst."}
+]

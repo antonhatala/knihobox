@@ -62,6 +62,10 @@ final class PdoSqliteDb implements Db
 
 	public function transaction(callable $fn): mixed
 	{
+		if ($this->pdo->inTransaction()) {
+			return $fn();
+		}
+
 		$this->pdo->beginTransaction();
 
 		try {
