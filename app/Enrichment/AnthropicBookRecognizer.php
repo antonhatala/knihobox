@@ -8,6 +8,7 @@ use Anthropic\Beta\Messages\BetaBase64ImageSource;
 use Anthropic\Beta\Messages\BetaBase64ImageSource\MediaType;
 use Anthropic\Beta\Messages\BetaImageBlockParam;
 use Anthropic\Beta\Messages\BetaMessageParam;
+use Anthropic\Beta\Messages\BetaOutputConfig\Effort;
 use Anthropic\Beta\Messages\BetaTextBlockParam;
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIConnectionException;
@@ -21,7 +22,7 @@ final class AnthropicBookRecognizer implements BookRecognizer
 
 	private const string FallbackBeta = 'server-side-fallback-2026-07-01';
 
-	private const int MaxTokens = 4096;
+	private const int MaxTokens = 16000;
 
 	private const string Instructions = <<<'TXT'
 		Pomáháš vést osobní seznam přečtených knih. Odpověz jen podle zadaného schématu.
@@ -38,6 +39,15 @@ final class AnthropicBookRecognizer implements BookRecognizer
 
 		Seznam kategorií (název: fráze):
 		%s
+		TXT;
+
+	private const string DescribeInstructions = <<<'TXT'
+		Urči kategorii a readable nastav na true.
+		Do title napiš název vydání se správnou diakritikou a velkými písmeny. Název nepřekládej: když je v seznamu
+		v jiném jazyce než česky, nech ho v tom jazyce.
+		Do authors napiš autory v obvyklém zápisu (jméno a příjmení), každého zvlášť. Když autor není uvedený, doplň ho
+		jen u knihy, kterou podle názvu bezpečně poznáš, jinak vrať prázdný seznam.
+		Knihu, kterou nepoznáš, nech s názvem a autorem tak, jak jsou zadané, a nic nevymýšlej.
 		TXT;
 
 	public function __construct(
@@ -71,7 +81,7 @@ final class AnthropicBookRecognizer implements BookRecognizer
 
 	public function describe(string $title, ?string $author, array $categories): Recognition
 	{
-		$text = "Název: {$title}\nAutor: " . ($author ?? 'neuveden') . "\nUrči kategorii. Readable nastav na true, title a authors vrať opravené podle obvyklého zápisu.";
+		$text = "Kniha ze seznamu přečtených knih.\nNázev: {$title}\nAutor: " . ($author ?? 'neuveden') . "\n\n" . self::DescribeInstructions;
 
 		return $this->send($categories, [BetaTextBlockParam::with(text: $text)]);
 	}
@@ -88,7 +98,7 @@ final class AnthropicBookRecognizer implements BookRecognizer
 				messages: [BetaMessageParam::with(role: 'user', content: $content)],
 				model: self::Model,
 				fallbacks: 'default',
-				outputConfig: ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => RecognitionSchema::get()]],
+				outputConfig: ['effort' => Effort::HIGH, 'format' => ['type' => 'json_schema', 'schema' => RecognitionSchema::get()]],
 				system: sprintf(self::Instructions, $this->categoryList($categories)),
 				betas: [self::FallbackBeta],
 			);

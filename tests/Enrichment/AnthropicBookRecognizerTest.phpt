@@ -66,7 +66,8 @@ test('sends image with schema and fallback', function (): void {
 	$recognizer->recognizePhoto(__DIR__ . '/../fixtures/cover.jpg', categories());
 	$body = sentBody($http);
 	Assert::same('claude-opus-5-6', dig($body, 'model'));
-	Assert::same('low', dig($body, 'output_config', 'effort'));
+	Assert::same('high', dig($body, 'output_config', 'effort'));
+	Assert::same(16000, dig($body, 'max_tokens'));
 	Assert::same('json_schema', dig($body, 'output_config', 'format', 'type'));
 	Assert::false(dig($body, 'output_config', 'format', 'schema', 'additionalProperties'));
 	Assert::same('default', dig($body, 'fallbacks'));
@@ -133,4 +134,17 @@ test('describe sends text only', function (): void {
 	Assert::notContains('"image"', $text);
 	Assert::contains('Saturnin', $text);
 	Assert::contains('Zdeněk Jirotka', $text);
+});
+
+test('describe asks to keep unknown books and their language', function (): void {
+	[$recognizer, $http] = withHttp([fixture('ok')]);
+	$recognizer->describe('Tichá zahrada', null, categories());
+	$text = dig(sentBody($http), 'messages', 0, 'content', 0, 'text');
+	Assert::type('string', $text);
+	$text = is_string($text) ? $text : '';
+	Assert::contains('Název: Tichá zahrada', $text);
+	Assert::contains('Autor: neuveden', $text);
+	Assert::contains('nepřekládej', $text);
+	Assert::contains('prázdný seznam', $text);
+	Assert::contains('nic nevymýšlej', $text);
 });

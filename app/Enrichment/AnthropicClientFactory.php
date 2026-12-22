@@ -17,7 +17,7 @@ final class AnthropicClientFactory
 		}
 
 		return new Client(apiKey: $apiKey, requestOptions: [
-			'transporter' => new Guzzle(['timeout' => 60, 'connect_timeout' => 10]),
+			'transporter' => new Guzzle(['timeout' => 120, 'connect_timeout' => 10]),
 			'maxRetries' => 1,
 		]);
 	}

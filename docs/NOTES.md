@@ -28,7 +28,9 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   (`betas` se posílá jako hlavička `anthropic-beta`). Pojmenované parametry jsou camelCase: `maxTokens`, `outputConfig`.
 - Obrázek: `['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => ...]]`.
   SDK klíč `mediaType` serializuje na `media_type`.
-- Strukturovaný výstup: `outputConfig: ['effort' => 'low', 'format' => ['type' => 'json_schema', 'schema' => [...]]]`.
+- Strukturovaný výstup: `outputConfig: ['effort' => Effort::HIGH, 'format' => ['type' => 'json_schema', 'schema' => [...]]]`.
+  Úsilí je u všech dotazů stejné (fotka, doplnění podle názvu, import), aby výsledky byly srovnatelné. Kvůli
+  přemýšlení je `maxTokens` 16000 a timeout klienta 120 s.
   Schéma nesmí mít `nullable`, nulovatelný typ je `["string", "null"]`.
 - `stopReason` je řetězec. `schema_enforcement_failed` a `max_tokens` se opakují, `refusal` je trvalé selhání.
   Před `json_decode` se vždy kontroluje `stopReason`.
@@ -40,6 +42,9 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   `previous`. Původní výjimka nese URL s `key=` (Google) nebo request s hlavičkou `x-api-key`, a ta se nesmí dostat
   do logu ani do Tracy.
 - Model `claude-opus-5-6` nejde spustit bez přemýšlení. Parametr `thinking` se neposílá, hloubku řídí `effort`.
+- Doplnění podle názvu (`describe`): název se nepřekládá, autor se doplní jen u bezpečně poznané knihy, jinak
+  prázdný seznam, neznámá kniha zůstane, jak je zadaná. Ověřeno na vzorku 17 knih ze seznamů (2026-12-22):
+  všichni doplnění autoři odpovídali Google Books. České tituly v Google Books často nemají obrázek obálky.
 
 ## Import přečtených knih
 
