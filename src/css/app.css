@@ -471,6 +471,18 @@
 		@apply font-semibold text-accent;
 	}
 
+	.wish-grid {
+		@apply mt-5 grid grid-cols-3 gap-x-3 gap-y-6;
+	}
+
+	.wish-item .cover-md.cover-fallback {
+		@apply p-2;
+	}
+
+	.wish-item .cover-md .cover-title {
+		@apply text-[0.8125rem];
+	}
+
 	.stats-total {
 		@apply font-serif text-[3.75rem] leading-none font-extrabold tracking-[-0.03em];
 	}

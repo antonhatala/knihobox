@@ -49,6 +49,7 @@ final class BookPresenter extends SecuredPresenter
 	public function actionAdd(string $list = 'read'): void
 	{
 		$this->list = BookList::tryFrom($list) ?? BookList::Read;
+		$this->activeNav = $this->list === BookList::Wish ? 'wish' : 'timeline';
 	}
 
 	public function renderAdd(): void
@@ -63,6 +64,7 @@ final class BookPresenter extends SecuredPresenter
 	public function actionDetail(int $id): void
 	{
 		$this->book = $this->loadBook($id);
+		$this->activeNav = $this->book->list === BookList::Wish ? 'wish' : 'timeline';
 	}
 
 	public function renderDetail(): void
@@ -77,6 +79,7 @@ final class BookPresenter extends SecuredPresenter
 	{
 		$this->book = $this->loadBook($id);
 		$this->list = $this->book->list;
+		$this->activeNav = $this->list === BookList::Wish ? 'wish' : 'timeline';
 	}
 
 	public function renderEdit(): void

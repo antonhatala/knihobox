@@ -1,0 +1,12 @@
+{define deleteDialog, App\Book\Book $book}
+{var $isRead = $book->list === App\Book\BookList::Read}
+<dialog id="delete-dialog" class="confirm" aria-labelledby="delete-title">
+	<h2 id="delete-title" class="font-serif text-xl font-bold">{$isRead ? 'Smazat knihu' : 'Smazat z přání'} {$book->title ?? 'Neznámá kniha'}?</h2>
+	<form method="post" action="{link Book:delete $book->id}" class="mt-5">
+		<button type="submit" class="btn-danger">Smazat</button>
+	</form>
+	<form method="dialog" class="mt-2.5">
+		<button type="submit" class="btn-secondary">Zrušit</button>
+	</form>
+</dialog>
+{/define}

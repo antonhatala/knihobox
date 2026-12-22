@@ -1,0 +1,4 @@
+INSERT INTO book (id, profile, list, title, author, category_id, read_on, read_precision, unfinished, status, source, photo_path, cover_source, cover_candidate_id, locked_fields, created_at, updated_at) VALUES
+(401, 'anton', 'wish', 'Vymyšlené návyky', 'Jana Smyšlená', (SELECT id FROM category WHERE slug = 'osobni-rozvoj'), NULL, NULL, 0, 'done', 'manual', NULL, 'none', NULL, '[]', '2026-12-01T10:00:00+01:00', '2026-12-01T10:00:00+01:00'),
+(402, 'anton', 'wish', 'Tichá zahrada', 'Petr Neskutečný', (SELECT id FROM category WHERE slug = 'roman'), NULL, NULL, 0, 'done', 'manual', NULL, 'none', NULL, '[]', '2026-12-02T10:00:00+01:00', '2026-12-02T10:00:00+01:00'),
+(403, 'anton', 'wish', 'Lesní cesty', 'Eva Vymyšlená', (SELECT id FROM category WHERE slug = 'spolecnost'), NULL, NULL, 0, 'done', 'manual', NULL, 'none', NULL, '[]', '2026-12-03T10:00:00+01:00', '2026-12-03T10:00:00+01:00');

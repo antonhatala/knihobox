@@ -1,4 +1,5 @@
 {import '../_cover.latte'}
+{import '_deleteDialog.latte'}
 {block content}
 {var $isRead = $book->list === App\Book\BookList::Read}
 <div class="flex items-center justify-between">
@@ -31,4 +32,14 @@
 		<dd>{$book->readDate|czechLong}</dd>
 	</div>
 </dl>
+
+{if !$isRead}
+	<form method="post" action="{link Wish:markRead $book->id}" class="mt-5" data-once>
+		<button type="submit" class="btn-primary">{include icon, name: check, class: 'h-5 w-5'}Přečteno</button>
+	</form>
+	<div class="mt-4 flex justify-center pb-8">
+		<button type="button" class="text-[0.9375rem] font-semibold text-danger" data-dialog-open="delete-dialog">Smazat z přání</button>
+	</div>
+	{include deleteDialog, book: $book}
+{/if}
 {/block}

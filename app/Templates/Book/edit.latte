@@ -1,4 +1,5 @@
 {import '../_datePicker.latte'}
+{import '_deleteDialog.latte'}
 {import '../_cover.latte'}
 {block content}
 {var $isRead = $book->list === App\Book\BookList::Read}
@@ -69,13 +70,5 @@
 	<button type="button" class="text-[0.9375rem] font-semibold text-danger" data-dialog-open="delete-dialog">{$isRead ? 'Smazat knihu' : 'Smazat z přání'}</button>
 </div>
 
-<dialog id="delete-dialog" class="confirm" aria-labelledby="delete-title">
-	<h2 id="delete-title" class="font-serif text-xl font-bold">{$isRead ? 'Smazat knihu' : 'Smazat z přání'} {$book->title ?? 'Neznámá kniha'}?</h2>
-	<form method="post" action="{link delete $book->id}" class="mt-5">
-		<button type="submit" class="btn-danger">Smazat</button>
-	</form>
-	<form method="dialog" class="mt-2.5">
-		<button type="submit" class="btn-secondary">Zrušit</button>
-	</form>
-</dialog>
+{include deleteDialog, book: $book}
 {/block}

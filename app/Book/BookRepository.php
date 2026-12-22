@@ -8,6 +8,7 @@ use App\Database\Db;
 use App\Database\Row;
 use App\Profile\Profile;
 use App\Support\Clock;
+use DateTimeImmutable;
 use RuntimeException;
 
 final class BookRepository
@@ -90,6 +91,20 @@ final class BookRepository
 		}
 
 		return $book;
+	}
+
+	public function moveToTimeline(int $id, Profile $profile, DateTimeImmutable $today): void
+	{
+		$this->db->transaction(function () use ($id, $profile, $today): void {
+			$this->db->execute(
+				"UPDATE book SET list = 'read', read_on = ?, read_precision = 'day', unfinished = 0, updated_at = ? WHERE id = ? AND profile = ? AND list = 'wish'",
+				[$today->format('Y-m-d'), $this->clock->now()->format(DATE_ATOM), $id, $profile->value],
+			);
+			$this->db->execute(
+				"DELETE FROM reservation WHERE book_id = ? AND EXISTS (SELECT 1 FROM book WHERE id = ? AND profile = ? AND list = 'read')",
+				[$id, $id, $profile->value],
+			);
+		});
 	}
 
 	/** @return list<Book> */
