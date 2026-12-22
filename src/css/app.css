@@ -2,6 +2,7 @@
 
 @source "../../app/Templates";
 @source "../../www/js";
+@source "../../www/offline.html";
 
 @font-face {
 	font-family: "Inter Variable";
@@ -56,8 +57,24 @@
 }
 
 @layer base {
+	:root {
+		--top-inset: 0px;
+		--page-top: 1.25rem;
+
+		@media (display-mode: standalone) {
+			@variant max-sm {
+				--top-inset: 3rem;
+				--page-top: 0.25rem;
+			}
+		}
+	}
+
 	html {
 		-webkit-text-size-adjust: 100%;
+
+		@variant max-sm {
+			overscroll-behavior-y: none;
+		}
 	}
 
 	body {
@@ -76,7 +93,40 @@
 
 @layer components {
 	.page {
-		@apply mx-auto w-full max-w-md px-5 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)];
+		@apply mx-auto w-full max-w-md px-5 pt-(--page-top) pb-[calc(env(safe-area-inset-bottom)+7rem)];
+	}
+
+	.app-shell {
+		padding-top: max(var(--top-inset), env(safe-area-inset-top));
+
+		@variant max-sm {
+			display: flex;
+			flex-direction: column;
+			height: 100dvh;
+			overflow: hidden;
+		}
+	}
+
+	.app-scroll {
+		@variant max-sm {
+			flex: 1;
+			min-height: 0;
+			overflow-y: auto;
+			overscroll-behavior-y: contain;
+			scroll-padding-bottom: 6rem;
+		}
+	}
+
+	.offline-pill {
+		@apply mb-3 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink;
+	}
+
+	.offline-pill[hidden] {
+		display: none;
+	}
+
+	.tabbar-add:disabled {
+		@apply bg-accent/40;
 	}
 
 	.field-label {

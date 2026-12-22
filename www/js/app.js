@@ -234,3 +234,37 @@ document.querySelectorAll('dialog[data-open-on-load]').forEach((dialog) => {
 	dialog.showModal();
 	history.replaceState(null, '', window.location.pathname);
 });
+
+if ('serviceWorker' in navigator) {
+	window.addEventListener('load', () => {
+		navigator.serviceWorker.register('/sw.js').catch(() => {});
+	});
+}
+
+document.addEventListener('submit', async (event) => {
+	const form = event.target;
+	if (!form.matches('[data-clear-offline]') || form.dataset.cleared === '1' || !('caches' in window)) {
+		return;
+	}
+	event.preventDefault();
+	try {
+		await caches.delete('knihobox-timeline');
+	} finally {
+		form.dataset.cleared = '1';
+		form.requestSubmit(event.submitter);
+	}
+});
+
+function updateOnline() {
+	const offline = !navigator.onLine;
+	document.querySelectorAll('[data-offline-pill]').forEach((pill) => {
+		pill.hidden = !offline;
+	});
+	document.querySelectorAll('[data-add-open]').forEach((button) => {
+		button.disabled = offline;
+	});
+}
+
+window.addEventListener('online', updateOnline);
+window.addEventListener('offline', updateOnline);
+updateOnline();

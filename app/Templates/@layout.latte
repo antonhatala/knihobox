@@ -9,14 +9,19 @@
 	<meta n:if="!empty($noindex)" name="robots" content="noindex">
 	<link rel="stylesheet" href="/css/app.css">
 	<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+	<link rel="manifest" href="/manifest.json">
+	<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 	<script src="/js/app.js" defer></script>
 </head>
-<body>
+<body n:class="isset($profile) ? app-shell">
 {ifset $profile}
-	<main id="main-content" class="page">
-		<p n:foreach="$flashes as $flash" class="flash" n:attr="role => $flash->type === 'error' ? 'alert' : 'status'">{$flash->message}</p>
-		{include content}
-	</main>
+	<div class="app-scroll">
+		<main id="main-content" class="page">
+			<p class="offline-pill" role="status" data-offline-pill hidden>{include icon, name: wifiOff, class: 'h-4 w-4'}Bez připojení k internetu</p>
+			<p n:foreach="$flashes as $flash" class="flash" n:attr="role => $flash->type === 'error' ? 'alert' : 'status'">{$flash->message}</p>
+			{include content}
+		</main>
+	</div>
 
 	<nav n:if="empty($hideNav)" aria-label="Hlavní menu" class="tabbar">
 		<a n:href="Timeline:default" class="tabbar-item" n:attr="aria-current => $activeNav === 'timeline' ? 'page'">{include icon, name: timeline}<span class="sr-only">Osa</span></a>
@@ -29,14 +34,14 @@
 	{include '_addSheet.latte'}
 
 	<div id="profile-menu" popover class="profile-menu">
-		<form method="post" action="{link Profile:select}" class="flex flex-col">
+		<form method="post" action="{link Profile:select}" class="flex flex-col" data-clear-offline>
 			<button n:foreach="$profiles as $item" type="submit" name="profile" value="{$item->value}" class="profile-menu-item" n:attr="aria-current => $item === $profile ? 'true'">
 				<span class="avatar" style="background-color: {$item->color()|cssColor|noescape}">{include icon, name: user, class: 'h-4 w-4'}</span>
 				<span class="flex-1 text-left">{$item->label()}</span>
 				<span n:if="$item === $profile" class="text-accent">{include icon, name: check, class: 'h-5 w-5'}</span>
 			</button>
 		</form>
-		<form method="post" action="{link Sign:out}" class="border-t border-line">
+		<form method="post" action="{link Sign:out}" class="border-t border-line" data-clear-offline>
 			<button type="submit" class="profile-menu-item text-muted">{include icon, name: logout, class: 'h-5 w-5'}<span>Odhlásit se</span></button>
 		</form>
 	</div>
