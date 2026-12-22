@@ -29,10 +29,12 @@ final class Worker
 				$this->enricher->process($job);
 				$this->queue->complete($job);
 			} catch (RetryableEnrichmentException $e) {
+				$this->logger->log(sprintf('Doplnění knihy %d, pokus %d: %s', $job->bookId, $job->attempts + 1, $e->getMessage()), ILogger::WARNING);
 				if (!$this->queue->retryLater($job, $e->getMessage())) {
 					$this->markFailed($job);
 				}
 			} catch (PermanentEnrichmentException $e) {
+				$this->logger->log(sprintf('Doplnění knihy %d se nepodařilo: %s', $job->bookId, $e->getMessage()), ILogger::WARNING);
 				if ($this->queue->abandon($job, $e->getMessage())) {
 					$this->markFailed($job);
 				}

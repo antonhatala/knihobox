@@ -12,15 +12,18 @@ final class FakeCatalog implements BookCatalog
 	/** @var list<array{string, string|null}> */
 	public array $searches = [];
 
-	/** @param list<CatalogHit> $hits */
+	/** @param list<CatalogHit>|\Throwable $hits */
 	public function __construct(
-		private readonly array $hits = [],
+		private readonly array|\Throwable $hits = [],
 	) {
 	}
 
 	public function search(string $title, ?string $author): array
 	{
 		$this->searches[] = [$title, $author];
+		if ($this->hits instanceof \Throwable) {
+			throw $this->hits;
+		}
 
 		return $this->hits;
 	}

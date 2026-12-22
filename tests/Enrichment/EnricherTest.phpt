@@ -41,7 +41,7 @@ function enricher(array $world, FakeRecognizer $recognizer, FakeCatalog $catalog
 {
 	[$db, $books, $covers, $categories] = $world;
 
-	return new Enricher($db, $books, $categories, $covers, $recognizer, $catalog, new PhotoStorage('/tmp/knihobox-none', $db, new FakeClock), new JobQueue($db, new FakeClock));
+	return new Enricher($db, $books, $categories, $covers, $recognizer, $catalog, new PhotoStorage('/tmp/knihobox-none', $db, new FakeClock), new JobQueue($db, new FakeClock), new \Tests\Helpers\MemoryLogger);
 }
 
 /** @param array{Db, BookRepository, CoverCandidateRepository, CategoryRepository} $world */

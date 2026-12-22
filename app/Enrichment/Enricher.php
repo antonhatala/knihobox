@@ -14,6 +14,7 @@ use App\Category\CategoryRepository;
 use App\Cover\CoverCandidateRepository;
 use App\Cover\PhotoStorage;
 use App\Database\Db;
+use Tracy\ILogger;
 
 final class Enricher
 {
@@ -26,6 +27,7 @@ final class Enricher
 		private readonly BookCatalog $catalog,
 		private readonly PhotoStorage $photos,
 		private readonly JobQueue $queue,
+		private readonly ILogger $logger,
 	) {
 	}
 
@@ -37,7 +39,12 @@ final class Enricher
 		$title = $book->isLocked(LockableField::Title) ? (string) $book->title : ($recognition->title ?? (string) $book->title);
 		$recognizedAuthors = $recognition->authors !== [] ? $recognition->authors : ($book->author !== null ? [$book->author] : []);
 		$searchAuthor = $book->isLocked(LockableField::Author) ? $book->author : ($recognizedAuthors[0] ?? null);
-		$hits = $this->catalog->search($title, $searchAuthor);
+		try {
+			$hits = $this->catalog->search($title, $searchAuthor);
+		} catch (RetryableEnrichmentException | PermanentEnrichmentException $e) {
+			$this->logger->log(sprintf('Katalog pro knihu %d selhal: %s', $book->id, $e->getMessage()), ILogger::WARNING);
+			$hits = [];
+		}
 		$author = CatalogResolution::author($recognizedAuthors, $hits[0] ?? null);
 
 		$this->db->transaction(function () use ($job, $recognition, $title, $author, $hits): void {

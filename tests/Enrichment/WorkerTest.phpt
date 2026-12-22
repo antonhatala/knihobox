@@ -18,35 +18,24 @@ use App\Enrichment\RetryableEnrichmentException;
 use App\Enrichment\RetryPolicy;
 use App\Enrichment\Worker;
 use Tester\Assert;
-use Tracy\ILogger;
 use Tests\Helpers\FakeCatalog;
 use Tests\Helpers\FakeClock;
 use Tests\Helpers\FakeRecognizer;
+use Tests\Helpers\MemoryLogger;
 use Tests\Helpers\Fixtures;
 use Tests\Helpers\TestDatabase;
 
 require __DIR__ . '/../bootstrap.php';
 
-final class MemoryLogger implements ILogger
-{
-	/** @var list<string> */
-	public array $lines = [];
-
-	public function log(mixed $value, string $level = self::INFO): void
-	{
-		$this->lines[] = $level . ': ' . ($value instanceof Throwable ? $value->getMessage() : (is_scalar($value) ? (string) $value : get_debug_type($value)));
-	}
-}
-
 /** @return array{Worker, BookRepository, JobQueue, FakeClock, \App\Database\Db, MemoryLogger} */
-function workerWith(FakeRecognizer $recognizer): array
+function workerWith(FakeRecognizer $recognizer, ?FakeCatalog $catalog = null): array
 {
 	$db = TestDatabase::create();
 	$clock = new FakeClock;
 	$books = new BookRepository($db, $clock);
 	$queue = new JobQueue($db, $clock);
-	$enricher = new Enricher($db, $books, new CategoryRepository($db, $clock), new CoverCandidateRepository($db), $recognizer, new FakeCatalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock), $queue);
 	$logger = new MemoryLogger;
+	$enricher = new Enricher($db, $books, new CategoryRepository($db, $clock), new CoverCandidateRepository($db), $recognizer, $catalog ?? new FakeCatalog, new PhotoStorage('/tmp/knihobox-none', $db, $clock), $queue, $logger);
 
 	return [new Worker($queue, $enricher, $books, $logger), $books, $queue, $clock, $db, $logger];
 }
@@ -132,4 +121,38 @@ test('category chosen during recognition stays', function (): void {
 	Assert::same('Malý princ', $book->title);
 	Assert::same($fantasy, $book->categoryId);
 	Assert::same([LockableField::Category], $book->lockedFields);
+});
+
+test('catalog failure keeps what Claude recognized', function (): void {
+	[$worker, $books, $queue, , $db, $logger] = workerWith(FakeRecognizer::book('Malý princ', 'Román', 'Antoine de Saint-Exupéry'), new FakeCatalog(new RetryableEnrichmentException('Google Books: HTTP 403')));
+	$id = Fixtures::readBook($books, 'Maly princ', null);
+	$queue->enqueue($id, JobKind::EnrichText);
+	Assert::same(1, $worker->runOnce());
+	$book = $books->get($id);
+	Assert::same(EnrichmentStatus::Done, $book->status);
+	Assert::same('Malý princ', $book->title);
+	Assert::same('Antoine de Saint-Exupéry', $book->author);
+	Assert::notNull($book->categoryId);
+	Assert::same(\App\Book\CoverSource::None, $book->coverSource);
+	Assert::same(0, \App\Database\Row::int($db->fetchField('SELECT COUNT(*) FROM job')));
+	Assert::count(1, $logger->lines);
+	Assert::contains("Katalog pro knihu {$id}", $logger->lines[0]);
+	Assert::contains('HTTP 403', $logger->lines[0]);
+});
+
+test('failures are logged', function (): void {
+	[$worker, $books, $queue, $clock, , $logger] = workerWith(new FakeRecognizer(new RetryableEnrichmentException('Claude: HTTP 529')));
+	$id = Fixtures::readBook($books);
+	$queue->enqueue($id, JobKind::EnrichText);
+	$worker->runOnce();
+	Assert::count(1, $logger->lines);
+	Assert::contains("Doplnění knihy {$id}, pokus 1: Claude: HTTP 529", $logger->lines[0]);
+	Assert::contains('warning', $logger->lines[0]);
+
+	[$worker, $books, $queue, , , $logger] = workerWith(new FakeRecognizer(new PermanentEnrichmentException('Obálku nejde přečíst.')));
+	$id = Fixtures::readBook($books);
+	$queue->enqueue($id, JobKind::EnrichText);
+	$worker->runOnce();
+	Assert::count(1, $logger->lines);
+	Assert::contains("Doplnění knihy {$id} se nepodařilo: Obálku nejde přečíst.", $logger->lines[0]);
 });
