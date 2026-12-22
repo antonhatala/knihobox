@@ -13,6 +13,9 @@ final readonly class CoverCandidate
 		public ?string $volumeId,
 		public ?int $publishedYear,
 		public int $position,
+		public CoverOrigin $source = CoverOrigin::Google,
+		public ?string $isbn = null,
+		public ?string $filePath = null,
 	) {
 	}
 }
