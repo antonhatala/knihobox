@@ -122,6 +122,17 @@ final class BookRepository
 		return $this->fetchBooks("SELECT * FROM book WHERE profile = ? AND list = 'wish' ORDER BY id DESC", [$profile->value]);
 	}
 
+	/** @return list<int> */
+	public function idsNeedingCovers(bool $all): array
+	{
+		$missing = $all ? '' : " AND (b.cover_source = 'none' OR (b.cover_source = 'candidate' AND c.file_path IS NULL))";
+		$rows = $this->db->fetchAll(
+			'SELECT b.id FROM book b LEFT JOIN cover_candidate c ON c.id = b.cover_candidate_id WHERE b.title IS NOT NULL' . $missing . ' ORDER BY b.id',
+		);
+
+		return array_map(static fn(array $row): int => Row::int($row['id']), $rows);
+	}
+
 	public function countFinished(Profile $profile): int
 	{
 		return Row::int($this->db->fetchField(

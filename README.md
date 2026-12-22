@@ -42,8 +42,10 @@ Sourozenec projektu [Kamto](../kamto) (evidence pravidelných plateb).
   `composer audit` a `npm audit` v CI.
 - **Doplňování na pozadí:** fronta v SQLite a samostatný proces v kontejneru (supervisord, jako plánovač
   notifikací v Kamtu). Při chybě Claude nebo Google to zkusí znovu, přežije restart.
-- **Obálky:** vlastní fotka se uloží vždy. Z Google Books se ukládají jen odkazy na obálky (podmínky Google
-  nepovolují trvalé kopie), klidně víc vydání, a v Upravit si jde vybrat. Když obrázek zmizí, ukáže se vlastní fotka.
+- **Obálky (domluveno 2026-12-22):** hledají se podle ISBN z Google Books a knihovny.cz v Google Books, Knihách
+  Dobrovský, Martinusu a Open Library, ukládají se na vlastní volume (i z Google, vědomé rozhodnutí) a v Upravit si
+  jde vybrat z víc vydání. Bez nalezené obálky zůstane vlastní fotka nebo vygenerovaná obálka. Návrh
+  `docs/superpowers/specs/2026-12-22-obalky-design.md`, plán `docs/superpowers/plans/2026-12-22-obalky.md`.
 - **AI:** Claude Opus 5.6 (`claude-opus-5-6`), klíč jen v prostředí kontejneru.
 - **Seznamy už přečtených knih** (Anton, Anna) jsou kvůli veřejnému repozitáři jen lokálně, mimo repo.
   Poslouží pro základní kategorie a pro jednorázový import.

@@ -91,3 +91,20 @@ test('pending ids only for own profile', function (): void {
 	$repo->update($b, BookUpdate::create()->status(EnrichmentStatus::Done));
 	Assert::same([$a], $repo->pendingIds(Profile::Anton, [$a, $b, $c]));
 });
+
+test('targets books without stored cover', function (): void {
+	$db = \Tests\Helpers\TestDatabase::create();
+	$books = new BookRepository($db, new \Tests\Helpers\FakeClock);
+	$covers = new \App\Cover\CoverCandidateRepository($db);
+	$none = \Tests\Helpers\Fixtures::readBook($books, 'Bez obálky');
+	$remote = \Tests\Helpers\Fixtures::readBook($books, 'Vzdálená obálka');
+	$stored = \Tests\Helpers\Fixtures::readBook($books, 'Uložená obálka');
+	$untitled = $books->create(new \App\Book\NewBook(\App\Profile\Profile::Anton, \App\Book\BookList::Read, \App\Book\BookSource::Photo, null, null, ReadDate::fromParts(DatePrecision::Day, 2026, 11, 12), false, 'anton/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg'));
+	$remoteCandidate = $covers->replace($remote, [['url' => 'https://g/1', 'volumeId' => 'vol1', 'publishedYear' => null]]);
+	$storedCandidate = $covers->replace($stored, [['url' => 'https://d/1', 'volumeId' => null, 'publishedYear' => null, 'filePath' => str_repeat('a', 32) . '.jpg']]);
+	$books->update($remote, (new \App\Book\BookUpdate)->cover(\App\Book\CoverSource::Candidate, $remoteCandidate[0]->id));
+	$books->update($stored, (new \App\Book\BookUpdate)->cover(\App\Book\CoverSource::Candidate, $storedCandidate[0]->id));
+	Assert::same([$none, $remote], $books->idsNeedingCovers(false));
+	Assert::same([$none, $remote, $stored], $books->idsNeedingCovers(true));
+	Assert::notContains($untitled, $books->idsNeedingCovers(true));
+});

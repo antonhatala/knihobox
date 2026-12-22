@@ -62,9 +62,35 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   („Soubor patří jinému profilu.“), protože import jde udělat jen jednou.
 - Nahrání: skrytá stránka `/import` (jen přihlášený profil, v menu není). `Importer` vše vloží v jedné
   transakci: rok s přesností na rok, `source=import`, `status=done`, první kandidát obálky, zámky Title, Author,
-  Category a Cover, nic do fronty. Pořadí vkládání `year ASC, position ASC`, osa řadí podle `id DESC`, takže
+  Category a Cover a pro každou knihu úloha `find_covers`. Pořadí vkládání `year ASC, position ASC`, osa řadí podle `id DESC`, takže
   poslední kniha roku je nahoře. Druhý import téhož profilu skončí „Import už proběhl.“ (`import_run`).
 - `Db::transaction` je vnořitelná: uvnitř běžící transakce jen zavolá callback a chyba shodí celou vnější.
+
+## Obálky
+
+- Úloha `find_covers` (`CoverRefresher`) běží po každém doplnění (enricher nechá stav `pending` a úlohu přepíše na
+  `find_covers`) a po importu. Kniha je „Doplňuje se“, dokud nedoběhne. Selhání hledání obálek knihu dokončí
+  (`done`), nikdy `failed`.
+- `CoverFinder`: svazky Google (současní kandidáti s `volume_id`, pak hledání; nejvýš 4, napřed detail svazku kvůli
+  větší obálce), pak ISBN z knihovny.cz (ČNB a novější vydání dřív) a z Google (nejvýš 3) a pro každé ISBN Knihy
+  Dobrovský, Martinus a Open Library. Nejvýš 8 uložených kandidátů. Selhání zdroje se zaloguje a pokračuje se.
+- Dobrovský: obálka jen když stránka produktu obsahuje `"gtin13":"<isbn>"`. Martinus ukazuje podobné tituly i bez
+  shody, proto se otevře stránka první položky a obálka se bere jen při `"isbn":"<isbn>"`. Open Library s
+  `?default=false`, takže chybějící obálka je 404.
+- Guzzle `sendRequest` nesleduje přesměrování; `CoverFiles` a `DobrovskyLookup` je sledují ručně, jen `https://`.
+- `CoverFiles` ukládá do `var/covers/<sha256 32 znaků>.<jpg|png|webp>` (stejný obrázek jednou): JPEG, PNG nebo WebP,
+  nejvýš 5 MB, šířka aspoň 100 px, výška/šířka 1,1 až 2,0, bez dvou zástupných obrázků Google (MD5 z Calibre).
+- Zobrazují se jen kandidáti s `file_path` (`/cover/show/<id>`, na veřejné stránce `/prani/<token>/obalka/<id>`
+  jen pro přání majitele odkazu). CSP `img-src 'self' data: blob:`. Výběr v úpravě ukazuje jen uložené kandidáty,
+  položky formuláře ale obsahují všechny, aby vzdálený kandidát z dřívějška nerozbil výchozí hodnotu.
+- `var/covers/` se nezálohuje. Po obnově ze zálohy:
+  `docker exec -u www-data <kontejner> php bin/covers.php --all`.
+- Ruční dohledání knih bez uložené obálky: `php bin/covers.php [--all] [--limit=N]`, vypíše jen id knihy a zdroj
+  a na konci souhrn podle zdroje. Mezi knihami pauza 1 s.
+- Měření nad importem lokálně (bez Clauda, data mimo repo): dočasná databáze `-e DATABASE_PATH=/tmp/measure.db`,
+  `php bin/migrate.php`, oba JSONy přes `Importer`, pak `php bin/covers.php`. Obálky přitom padají do `var/covers/`
+  vývojového stromu, po měření je smazat.
+- Všechny odchozí požadavky nesou `User-Agent: Knihobox/1.0` a nic o uživatelích.
 
 ## PWA a iOS
 

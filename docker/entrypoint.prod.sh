@@ -3,7 +3,7 @@ set -eu
 
 APP_DIR=/var/www/html
 
-mkdir -p "$APP_DIR/var/sessions" "$APP_DIR/var/photos" "$APP_DIR/temp" "$APP_DIR/log"
+mkdir -p "$APP_DIR/var/sessions" "$APP_DIR/var/photos" "$APP_DIR/var/covers" "$APP_DIR/temp" "$APP_DIR/log"
 
 for level in debug info warning error exception critical; do
 	touch "$APP_DIR/log/$level.log"
