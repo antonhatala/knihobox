@@ -37,7 +37,7 @@ jen bez obrázku, a dnešní kód takový záznam zahodí i s jeho ISBN. Cíl u�
    - Martinus podle ISBN: obálka z výsledku hledání.
    - Open Library podle ISBN (`?default=false`).
 3. **Kontrola a uložení.** Každý obrázek se stáhne s časovým limitem, ověří (JPEG, PNG nebo WebP, nejvýš 5 MB,
-   šířka aspoň 150 px, poměr stran knihy, ne známý zástupný obrázek Google) a uloží do `var/covers/`. Kandidát si
+   šířka aspoň 100 px, poměr stran knihy, ne známý zástupný obrázek Google) a uloží do `var/covers/`. Kandidát si
    pamatuje zdroj, původní URL, ISBN a cestu k souboru. Kandidát, který nejde stáhnout, se zahodí.
 4. **Zobrazení.** Obálka se servíruje z appky (`/cover/show/{id}` s kontrolou profilu, na veřejné stránce přes
    token). Pořadí zůstává: zvolený kandidát, vlastní fotka, generovaná obálka. CSP pak stačí `img-src 'self'`.
@@ -50,6 +50,14 @@ jen bez obrázku, a dnešní kód takový záznam zahodí i s jeho ISBN. Cíl u�
    z importu na dočasné databázi, osobní data zůstanou mimo repo.
 7. **Druhá fáze po měření (rozhodne uživatel):** Claude s `web_search` a `web_fetch` u knih, ke kterým se nenašlo
    ISBN, případně neoficiální adresy z přístupu C.
+
+## Upřesnění z plánování
+
+- Minimální šířka obrázku je 100 px místo 150 px: náhledy Google mají 128 px a tvoří dnes většinu obálek z importu.
+- Kniha zůstane „Doplňuje se“, dokud nedoběhne i hledání obálek. Řádek na časové ose se tak obnoví až s hotovou obálkou.
+  Když hledání obálek selže, kniha skončí jako doplněná, nikdy jako „Nepodařilo se“.
+- Kandidát bez uloženého souboru se nezobrazuje. Místo něj je fotka nebo generovaná obálka, CSP proto zůstane jen `'self'`.
+- `var/covers/` se nezálohuje. Po obnově ze zálohy obálky znovu dohledá `bin/covers.php --all`.
 
 ## Zbývá na stavitele
 
