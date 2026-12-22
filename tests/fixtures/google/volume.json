@@ -1,0 +1,14 @@
+{
+	"kind": "books#volume",
+	"id": "Vym",
+	"volumeInfo": {
+		"title": "Vymyšlená kniha",
+		"imageLinks": {
+			"smallThumbnail": "http://books.google.com/books/content?id=Vym&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+			"thumbnail": "http://books.google.com/books/content?id=Vym&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api",
+			"small": "http://books.google.com/books/content?id=Vym&printsec=frontcover&img=1&zoom=2&edge=curl",
+			"medium": "http://books.google.com/books/content?id=Vym&printsec=frontcover&img=1&zoom=3&edge=curl",
+			"large": "http://books.google.com/books/content?id=Vym&printsec=frontcover&img=1&zoom=4&edge=curl"
+		}
+	}
+}

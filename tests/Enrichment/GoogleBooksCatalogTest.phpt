@@ -67,3 +67,24 @@ test('server error is retryable', function (): void {
 	Assert::exception(static fn() => (new GoogleBooksCatalog(new FakeHttpClient([$network]), 'k'))->search('Saturnin', null), RetryableEnrichmentException::class);
 	Assert::exception(static fn() => (new GoogleBooksCatalog(new FakeHttpClient([new Response(200, [], 'not json')]), 'k'))->search('Saturnin', null), RetryableEnrichmentException::class);
 });
+
+test('isbns from industry identifiers', function (): void {
+	$hits = (new GoogleBooksCatalog(new FakeHttpClient([google('volumes')]), 'k'))->search('Saturnin', null);
+	Assert::same(['9788000000008'], $hits[0]->isbns);
+	Assert::same([], $hits[1]->isbns);
+});
+
+test('large cover from volume detail', function (): void {
+	$http = new FakeHttpClient([google('volume')]);
+	Assert::same('https://books.google.com/books/content?id=Vym&printsec=frontcover&img=1&zoom=4', (new GoogleBooksCatalog($http, 'gb-test-key'))->largeCover('Vym'));
+	$uri = $http->requests[0]->getUri();
+	Assert::same('www.googleapis.com', $uri->getHost());
+	Assert::same('/books/v1/volumes/Vym', $uri->getPath());
+	Assert::same('key=gb-test-key', $uri->getQuery());
+});
+
+test('large cover missing gives null', function (): void {
+	$bare = new Response(200, [], '{"id": "Vym", "volumeInfo": {"title": "Vymyšlená kniha"}}');
+	Assert::null((new GoogleBooksCatalog(new FakeHttpClient([$bare]), 'k'))->largeCover('Vym'));
+	Assert::exception(static fn() => (new GoogleBooksCatalog(new FakeHttpClient([503]), 'k'))->largeCover('Vym'), RetryableEnrichmentException::class);
+});

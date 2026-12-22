@@ -12,10 +12,24 @@ final class FakeCatalog implements BookCatalog
 	/** @var list<array{string, string|null}> */
 	public array $searches = [];
 
-	/** @param list<CatalogHit>|\Throwable $hits */
+	/** @var list<string> */
+	public array $largeCoverRequests = [];
+
+	/**
+	 * @param list<CatalogHit>|\Throwable $hits
+	 * @param array<string, string> $largeCovers
+	 */
 	public function __construct(
 		private readonly array|\Throwable $hits = [],
+		private readonly array $largeCovers = [],
 	) {
+	}
+
+	public function largeCover(string $volumeId): ?string
+	{
+		$this->largeCoverRequests[] = $volumeId;
+
+		return $this->largeCovers[$volumeId] ?? null;
 	}
 
 	public function search(string $title, ?string $author): array
