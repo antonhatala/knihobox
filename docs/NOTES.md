@@ -116,6 +116,13 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
   pro všechny knihy s názvem (rozběhnutou úlohu nepřepíše). Ručně vybraná obálka u ostatních knih zůstane.
 - Všechny odchozí požadavky nesou `User-Agent: Knihobox/1.0` a nic o uživatelích.
 
+## Poznámky
+
+- `book.note` je jen u knih na ose, i nedočtených. Mění ji pouze `Book:note`, bez zámků a bez fronty. Na osu nesmí,
+  protože tu service worker ukládá offline.
+- Pole má výšku 45dvh a posouvá se uvnitř, aby Uložit zůstalo nad klávesnicí i u dlouhého textu. Bez sítě je Uložit
+  vypnuté (`data-online-only`), jinak by se odesláním ztratil rozepsaný text.
+
 ## Obrázky a vzhled
 
 - Fotky a obálky posílá `BasePresenter::sendImage`: odebere `Pragma` a `Expires`, které pošle start session, nastaví

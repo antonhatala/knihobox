@@ -53,6 +53,13 @@ final class BookUpdate
 		return $this;
 	}
 
+	public function note(?string $note): static
+	{
+		$this->columns['note'] = $note;
+
+		return $this;
+	}
+
 	public function status(EnrichmentStatus $status): static
 	{
 		$this->columns['status'] = $status->value;

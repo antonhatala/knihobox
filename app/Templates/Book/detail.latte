@@ -33,6 +33,20 @@
 	</div>
 </dl>
 
+{if $isRead}
+	{if $book->note === null}
+		<a n:href="note $book->id" class="btn-tint mt-3.5">{include icon, name: pencil, class: 'h-4 w-4'}Přidat poznámku</a>
+	{else}
+		<section class="mt-5 px-4">
+			<div class="flex items-center justify-between gap-4">
+				<h2 class="text-[0.9375rem] font-semibold">Poznámka</h2>
+				<a n:href="note $book->id" class="text-[0.9375rem] font-semibold text-accent" aria-label="Upravit poznámku">Upravit</a>
+			</div>
+			<p class="book-note">{$book->note}</p>
+		</section>
+	{/if}
+{/if}
+
 {if !$isRead}
 	<form method="post" action="{link Wish:markRead $book->id}" class="mt-5" data-once>
 		<button type="submit" class="btn-primary">{include icon, name: check, class: 'h-5 w-5'}Přečteno</button>

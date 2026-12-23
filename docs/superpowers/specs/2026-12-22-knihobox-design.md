@@ -21,8 +21,8 @@ Sourozenec projektu Kamto (`../kamto`): stejný stack, stejný způsob nasazení
 - Funguje jako appka na ploše iPhonu (PWA).
 
 ### Ne-cíle
-- Hodnocení, poznámky, citáty, recenze, cokoliv osobního ke knize. Ukládá se jen název, autor, kategorie,
-  obálka, datum přečtení a štítek Nedočteno.
+- Hodnocení a recenze. Ukládá se jen název, autor, kategorie, obálka, datum přečtení, štítek Nedočteno
+  a nepovinná poznámka (doplněno 2026-12-23, `2026-12-23-poznamky-design.md`).
 - Sociální funkce, sdílení knihovny, společné knihy dvou profilů. Když stejnou knihu přečtou oba, má ji každý zvlášť.
 - Rozečtené knihy, čtecí výzvy, cíle, připomínky.
 - Vlastní doména, registrace dalších uživatelů, nativní appka.

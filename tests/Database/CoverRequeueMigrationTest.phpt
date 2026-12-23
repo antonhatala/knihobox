@@ -24,10 +24,12 @@ test('every titled book gets a cover search once', function (): void {
 	$dir = sys_get_temp_dir() . '/knihobox-requeue-' . bin2hex(random_bytes(6));
 	mkdir($dir);
 	$migrations = glob(__DIR__ . '/../../migrations/*.sql') ?: [];
-	sort($migrations, SORT_STRING);
-	$requeue = array_pop($migrations) ?? throw new LogicException('missing');
-	Assert::same('004_requeue_covers.sql', basename($requeue));
+	$requeue = __DIR__ . '/../../migrations/004_requeue_covers.sql';
 	foreach ($migrations as $file) {
+		if (basename($file) === basename($requeue)) {
+			continue;
+		}
+
 		copy($file, $dir . '/' . basename($file));
 	}
 

@@ -108,3 +108,22 @@ test('targets books without stored cover', function (): void {
 	Assert::same([$none, $remote, $stored], $books->idsNeedingCovers(true));
 	Assert::notContains($untitled, $books->idsNeedingCovers(true));
 });
+
+test('note is stored without touching anything else', function (): void {
+	$repo = new BookRepository(TestDatabase::create(), new FakeClock);
+	$id = $repo->create(readBook(Profile::Anna, 'A', ReadDate::fromParts(DatePrecision::Year, 2026), unfinished: true));
+	Assert::null($repo->get($id)->note);
+
+	$note = "Kapitola 3\nZkusit příště.\n\nKapitola 7";
+	$repo->update($id, BookUpdate::create()->note($note));
+	$book = $repo->get($id);
+	Assert::same($note, $book->note);
+	Assert::same(EnrichmentStatus::Pending, $book->status);
+	Assert::same([], $book->lockedFields);
+
+	$repo->update($id, BookUpdate::create()->title('Nový')->status(EnrichmentStatus::Done));
+	Assert::same($note, $repo->get($id)->note);
+
+	$repo->update($id, BookUpdate::create()->note(null));
+	Assert::null($repo->get($id)->note);
+});

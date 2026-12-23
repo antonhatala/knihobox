@@ -202,6 +202,7 @@ final class BookRepository
 			coverSource: CoverSource::from(Row::string($row['cover_source'])),
 			coverCandidateId: Row::nullableInt($row['cover_candidate_id']),
 			lockedFields: array_map(LockableField::from(...), $locked),
+			note: Row::nullableString($row['note']),
 		);
 	}
 }

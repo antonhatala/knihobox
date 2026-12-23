@@ -19,7 +19,8 @@ Sourozenec projektu [Kamto](../kamto) (evidence pravidelných plateb).
   (např. první detektivka, když detektivka v seznamu není), aby ji necpala do obecné kategorie.
 - **Datum přečtení:** přesně, jen měsíc, nebo jen rok (u starších knih).
 - **Texty v appce:** bez typických znaků AI psaní (žádné „ · “, pomlčky, „my“ forma, zbytečné vysvětlivky).
-- Ke knize se ukládá jen **název, autor, kategorie, obálka a datum přečtení**. Nic osobního (žádné poznámky ani hodnocení).
+- Ke knize se ukládá **název, autor, kategorie, obálka, datum přečtení** a nepovinná **poznámka** (i u nedočtené knihy).
+  Žádné hodnocení.
 - Data v **SQLite souboru** na trvalém disku kontejneru (stejně jako Kamto).
 - PWA, hosting na Bunny.net přes jejich URL, **bez vlastní domény**.
 - Návrhy vzhledu ve Figmě (Apploud, Drafts): 10 vizuálních směrů, každý = hlavní obrazovka s timeline na mobilu

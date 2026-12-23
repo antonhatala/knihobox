@@ -31,6 +31,8 @@ use Nette\Http\IResponse;
 
 final class BookPresenter extends SecuredPresenter
 {
+	private const int NoteMaxLength = 20_000;
+
 	private BookList $list = BookList::Read;
 
 	private ?Book $book = null;
@@ -97,6 +99,22 @@ final class BookPresenter extends SecuredPresenter
 		$this->template->dateLabels = $book->list === BookList::Read
 			? ReadDateControls::labels($this->getComponent('editForm'), $this->clock->now())
 			: [];
+	}
+
+	public function actionNote(int $id): void
+	{
+		$this->book = $this->loadBook($id);
+		if ($this->book->list !== BookList::Read) {
+			$this->error();
+		}
+
+		$this->activeNav = 'timeline';
+	}
+
+	public function renderNote(): void
+	{
+		$this->template->book = $this->requireBook();
+		$this->template->hideNav = true;
 	}
 
 	public function actionStatus(string $ids = ''): void
@@ -207,6 +225,25 @@ final class BookPresenter extends SecuredPresenter
 		]);
 		$form->onSuccess[] = function (Form $form): void {
 			$this->editFormSucceeded($form);
+		};
+
+		return $form;
+	}
+
+	protected function createComponentNoteForm(): Form
+	{
+		$book = $this->requireBook();
+		$form = $this->formFactory->create();
+		$form->addTextArea('note', 'Poznámka')
+			->setDefaultValue($book->note)
+			->addRule($form::MaxLength, null, self::NoteMaxLength);
+		$form->addSubmit('send', 'Uložit');
+		$form->onSuccess[] = function (Form $form) use ($book): void {
+			/** @var array{note: string} $values */
+			$values = $form->getValues('array');
+			$note = trim($values['note']);
+			$this->books->update($book->id, BookUpdate::create()->note($note === '' ? null : $note));
+			$this->redirect('detail', $book->id);
 		};
 
 		return $form;

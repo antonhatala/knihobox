@@ -24,6 +24,7 @@ final readonly class Book
 		public CoverSource $coverSource,
 		public ?int $coverCandidateId,
 		public array $lockedFields,
+		public ?string $note,
 	) {
 	}
 

@@ -270,7 +270,7 @@ function updateOnline() {
 	document.querySelectorAll('[data-offline-pill]').forEach((pill) => {
 		pill.hidden = !offline;
 	});
-	document.querySelectorAll('[data-add-open]').forEach((button) => {
+	document.querySelectorAll('[data-add-open], [data-online-only]').forEach((button) => {
 		button.disabled = offline;
 	});
 }

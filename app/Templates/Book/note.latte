@@ -1,0 +1,14 @@
+{block content}
+<div class="edit-bar">
+	<a n:href="detail $book->id" class="text-[0.9375rem] text-muted">Zrušit</a>
+	<h1 class="text-[0.9375rem] font-semibold">Poznámka</h1>
+	<button type="submit" form="frm-noteForm" name="send" class="text-[0.9375rem] font-bold text-accent disabled:opacity-40" data-online-only>Uložit</button>
+</div>
+
+<form n:name="noteForm" class="mt-4" data-once>
+	<p n:foreach="$form->getOwnErrors() as $error" class="field-error" role="alert">{$error}</p>
+	<label n:name="note" class="sr-only">Poznámka</label>
+	<textarea n:name="note" n:class="note-input, $form['note']->hasErrors() ? input-invalid" autofocus></textarea>
+	<p n:foreach="$form['note']->getErrors() as $error" class="field-error" role="alert">{$error}</p>
+</form>
+{/block}
