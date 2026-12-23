@@ -181,6 +181,9 @@ Ověřeno v `vendor/anthropic-ai/sdk` 1.24.0:
 - nginx posílá do PHP `HTTPS on`: Nette pak dělá absolutní odkazy (sdílený odkaz na přání) přes https
   a cookies mají `Secure`. Hostitel bere z hlavičky `Host`, kterou Bunny předává. IP pro limit rezervací
   je první položka `X-Forwarded-For`.
+- CSS a JS posílá nginx s `Cache-Control: no-cache`: prohlížeč je při každém načtení ověří přes ETag (304). S `max-age`
+  by po nasazení ukazoval novou stránku se starými styly, ani service worker by to nezachránil, protože `fetch` bere
+  z HTTP cache. Hlídá to smoke test.
 - Healthcheck volá `/sign/in`. Lokální smoke test: `docker build --target production -t knihobox:local .`,
   `docker run --rm -p 8090:8080 --env-file <soubor> -v "$PWD/var-smoke:/var/www/html/var" knihobox:local`
   a `curl -fsS http://localhost:8090/sign/in`. Do souboru s env stačí hash testovacího hesla a zástupný

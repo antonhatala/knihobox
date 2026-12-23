@@ -46,6 +46,11 @@ docker exec -u www-data "$NAME" php -r '
 status=$(fetch /sign/in sign)
 [ "$status" = 200 ] || fail "/sign/in vrátil $status"
 grep -qi '^content-security-policy:' "$WORK/sign.headers" || fail "/sign/in nemá hlavičku CSP"
+for asset in css/app.css js/app.js; do
+	[ "$(fetch "/$asset" asset)" = 200 ] || fail "/$asset nevrací 200"
+	grep -qi '^cache-control: no-cache' "$WORK/asset.headers" || fail "/$asset se po nasazení neověřuje na serveru"
+	grep -qi '^etag:' "$WORK/asset.headers" || fail "/$asset nemá ETag"
+done
 if grep -qi '^set-cookie: PHPSESSID' "$WORK/sign.headers"; then
 	fail "/sign/in zakládá session"
 fi
